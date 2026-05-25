@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Aventura Matemática</title>
+<style>
+  :root {
+    --dorado:#F4D03F; --ambar:#F8B739; --coral:#FF9F7A; --celeste:#85C1E9;
+    --bg1:#1a1a2e; --bg2:#16213e; --exito:#27AE60; --error:#E74C3C; --tinta:#2C3E50;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; }
+  body {
+    background: linear-gradient(135deg, var(--bg1), var(--bg2));
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    color:white; min-height:100vh; display:flex; flex-direction:column;
+    overflow-x:hidden;
+  }
+  #ui {
+    padding:14px 22px; display:flex; justify-content:space-between; align-items:center;
+    background:rgba(0,0,0,0.35); backdrop-filter:blur(8px);
+    border-bottom:1px solid rgba(255,255,255,0.08);
+  }
+  .stat { font-size:17px; font-weight:600; opacity:0.9; }
+  .stat b { color:var(--ambar); font-size:22px; margin-left:6px; }
+  #hud-progress { flex:1; max-width:280px; margin:0 16px; height:10px; background:rgba(255,255,255,0.1); border-radius:5px; overflow:hidden; }
+  #hud-progress > div { height:100%; background:linear-gradient(90deg, var(--ambar), var(--coral)); border-radius:5px; transition:width 0.5s; width:0%; }
+
+  #stage {
+    flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:24px 18px; gap:18px; position:relative;
+  }
+
+  /* Personaje aventurero (cambia según el área) */
+  #hero {
+    font-size:64px; filter:drop-shadow(0 6px 12px rgba(0,0,0,0.4));
+    animation: bob 2.4s ease-in-out infinite;
+  }
+  @keyframes bob { 50% { transform: translateY(-10px); } }
+
+  .scene-card {
+    background:rgba(255,255,255,0.96); color:var(--tinta);
+    border-radius:24px; padding:26px 28px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+    max-width:640px; width:100%; text-align:center;
+    animation: pop-in 0.5s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  @keyframes pop-in { from { transform:scale(0.85); opacity:0; } to { transform:scale(1); opacity:1; } }
+
+  .scene-card.flash-correct { animation: glow-good 0.6s; }
+  .scene-card.flash-wrong   { animation: shake 0.4s; }
+  @keyframes glow-good { 50% { box-shadow: 0 0 0 6px var(--exito), 0 20px 60px rgba(0,0,0,0.3); } }
+  @keyframes shake { 25%{transform:translateX(-10px)} 75%{transform:translateX(10px)} }
+
+  .pregunta { font-size:26px; font-weight:700; margin-bottom:10px; line-height:1.3; }
+  .contexto { font-size:14px; color:#666; margin-bottom:18px; min-height:18px; }
+
+  .visual-row { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:14px 0 22px; min-height:0; }
+  .item {
+    font-size:32px; padding:4px;
+    animation: spawn 0.4s cubic-bezier(0.34,1.56,0.64,1) backwards;
+  }
+  @keyframes spawn { from { transform:scale(0); opacity:0; } to { transform:scale(1); opacity:1; } }
+
+  .opciones { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin-top:8px; }
+  .opt {
+    padding:18px 20px; font-size:22px; font-weight:700;
+    background:linear-gradient(135deg, #f0f4ff, #e0e8ff);
+    color:var(--tinta); border:3px solid transparent; border-radius:16px;
+    cursor:pointer; transition: all 0.15s; min-height:64px;
+  }
+  .opt:hover { transform:translateY(-2px); border-color:var(--ambar); box-shadow:0 6px 18px rgba(248,183,57,0.3); }
+  .opt:active { transform:translateY(0); }
+  .opt.disabled { pointer-events:none; opacity:0.6; }
+  .opt.correct { background:linear-gradient(135deg, #d4f4d4, #a8e6a8); border-color:var(--exito); color:#1c5e1c; animation: pop 0.3s; }
+  .opt.wrong   { background:linear-gradient(135deg, #fcd4d4, #f4a8a8); border-color:var(--error); color:#7a1c1c; animation: shake 0.35s; }
+  @keyframes pop { 50% { transform:scale(1.08); } }
+
+  #fb { font-size:18px; font-weight:600; min-height:24px; margin-top:14px; }
+  #fb.ok    { color:var(--exito); }
+  #fb.err   { color:var(--error); }
+
+  /* Recompensa flotante */
+  .reward {
+    position:fixed; pointer-events:none; font-size:32px; font-weight:bold;
+    color:var(--ambar); text-shadow:0 2px 8px rgba(0,0,0,0.5);
+    animation: fly-up 1s forwards;
+  }
+  @keyframes fly-up {
+    0%   { transform:translateY(0) scale(1); opacity:1; }
+    100% { transform:translateY(-100px) scale(1.4); opacity:0; }
+  }
+
+  /* Overlay final */
+  #overlay {
+    position:fixed; inset:0; background:rgba(0,0,0,0.88); display:none;
+    flex-direction:column; align-items:center; justify-content:center;
+    z-index:100; padding:20px; text-align:center;
+  }
+  #overlay.show { display:flex; animation: fadeIn 0.4s; }
+  @keyframes fadeIn { from {opacity:0;} to {opacity:1;} }
+  #overlay h1 { font-size:48px; color:var(--ambar); margin-bottom:8px; }
+  #overlay .medal { font-size:80px; margin:10px 0; animation: bounce 1s; }
+  @keyframes bounce { 0%,100% {transform:scale(1);} 50% {transform:scale(1.15);} }
+  #overlay .summary { font-size:22px; margin:12px 0; line-height:1.6; }
+  #overlay .pct { font-size:64px; font-weight:bold; color:var(--coral); }
+  #btnEnd {
+    margin-top:24px; padding:16px 48px; font-size:20px; font-weight:bold;
+    background:linear-gradient(135deg, var(--ambar), var(--coral));
+    color:white; border:none; border-radius:24px; cursor:pointer;
+    box-shadow: 0 8px 24px rgba(248,183,57,0.5);
+    transition: transform 0.15s;
+  }
+  #btnEnd:hover { transform:scale(1.05); }
+
+  /* Estrellas de fondo */
+  .bg-star {
+    position:absolute; color:rgba(255,255,255,0.15);
+    pointer-events:none; animation: twinkle 4s infinite;
+  }
+  @keyframes twinkle { 50% { opacity:0.5; } }
+
+  @media (max-width: 520px) {
+    .pregunta { font-size:22px; }
+    .opt { font-size:18px; padding:14px 12px; }
+    .opciones { grid-template-columns: 1fr; }
+    #hero { font-size:48px; }
+  }
+</style>
+</head>
+<body>
+<div id="ui">
+  <div class="stat">⭐<b id="score">0</b></div>
+  <div id="hud-progress"><div id="hud-fill"></div></div>
+  <div class="stat">🔥<b id="streak">0</b></div>
+</div>
+
+<div id="stage">
+  <div id="hero">🧙‍♂️</div>
+  <div class="scene-card" id="card">
+    <div class="pregunta" id="q">Cargando...</div>
+    <div class="contexto" id="ctx"></div>
+    <div class="visual-row" id="visual"></div>
+    <div class="opciones" id="opts"></div>
+    <div id="fb"></div>
+  </div>
+</div>
+
+<div id="overlay">
+  <div class="medal" id="medal">🏆</div>
+  <h1 id="title">¡Aventura Completada!</h1>
+  <div class="pct" id="finalPct">0%</div>
+  <div class="summary" id="summary"></div>
+  <button id="btnEnd" onclick="finish()">Continuar ✓</button>
+</div>
+
+<script>
+'use strict';
+
+// ====== CONFIG / PARÁMETROS ======
+const params = new URLSearchParams(location.search);
+const MODO = (params.get('modo') || 'suma').toLowerCase();
+const NIVEL = (params.get('nivel') || '1').toLowerCase();
+
+const ES_DIFICIL = NIVEL.includes('dif') || NIVEL === '3';
+const ES_MEDIO = NIVEL.includes('medi') || NIVEL === '2';
+
+// Ajustar cantidad de preguntas y dificultad por nivel
+let TOTAL_PREGUNTAS = 5;
+if (ES_MEDIO) TOTAL_PREGUNTAS = 6;
+else if (ES_DIFICIL) TOTAL_PREGUNTAS = 7;
+
+// Mostrar visual de objetos (solo en niveles bajos)
+const MOSTRAR_VISUAL = !ES_DIFICIL;
+
+// ====== ESTADO ======
+let preguntaIdx = 0;
+let aciertos = 0;
+let errores = 0;
+let streak = 0;
+let bestStreak = 0;
+let scoreUI = 0;
+const preguntasVistas = new Set();
+
+// ====== FONDO ======
+(function bgStars() {
+  for (let i = 0; i < 25; i++) {
+    const s = document.createElement('div');
+    s.className = 'bg-star';
+    s.textContent = ['✦','✧','⋆','·'][i % 4];
+    s.style.left = Math.random() * 100 + '%';
+    s.style.top = Math.random() * 100 + '%';
+    s.style.fontSize = (10 + Math.random() * 18) + 'px';
+    s.style.animationDelay = (Math.random() * 4) + 's';
+    document.body.appendChild(s);
+  }
+})();
+
+// ====== GENERADORES POR MODO ======
+function rnd(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function shuffle(arr) { return [...arr].sort(() => Math.random() - 0.5); }
+
+const HEROES = {
+  suma: '🧙‍♂️', resta: '🦊', 'suma y resta':'🦊',
+  multiplicacion: '🐯', division: '🦉', problema: '🕵️',
+  patron: '🐺', secuencia: '🐺', rompecabezas: '🦝',
+  default: '🧙‍♂️'
+};
+
+function generarPregunta() {
+  let intentos = 0;
+  while (intentos++ < 20) {
+    const p = construirPregunta();
+    const key = p.q;
+    if (!preguntasVistas.has(key)) {
+      preguntasVistas.add(key);
+      return p;
+    }
+  }
+  // Si después de muchos intentos no hay únicas, devuelve cualquiera
+  return construirPregunta();
+}
+
+function construirPregunta() {
+  switch (MODO) {
+    case 'suma':            return genSuma();
+    case 'resta':           return genResta();
+    case 'suma y resta':
+    case 'sumayresta':      return Math.random() < 0.5 ? genSuma() : genResta();
+    case 'multiplicacion':
+    case 'multiplica':      return genMulti();
+    case 'division':        return genDivision();
+    case 'problema':
+    case 'problemas':       return genProblema();
+    case 'patron':
+    case 'patrones':        return genPatron();
+    case 'secuencia':
+    case 'secuencias':      return genSecuencia();
+    case 'rompecabezas':    return genRompecabezasNum();
+    default:                return genSuma();
+  }
+}
+
+function genSuma() {
+  let max = ES_DIFICIL ? 50 : ES_MEDIO ? 25 : 10;
+  let a = rnd(1, max), b = rnd(1, max);
+  const r = a + b;
+  return makeMC(`¿Cuánto es ${a} + ${b}?`, r, [r-1, r+1, r+2, r-2].filter(x=>x>=0), {
+    visual: a + b <= 14 ? Array(a).fill('🍎').concat(['➕']).concat(Array(b).fill('🍎')) : [],
+    ctx: 'Suma los objetos contando uno a uno'
+  });
+}
+function genResta() {
+  let max = ES_DIFICIL ? 50 : ES_MEDIO ? 25 : 10;
+  let a = rnd(2, max), b = rnd(1, a);
+  const r = a - b;
+  return makeMC(`¿Cuánto es ${a} - ${b}?`, r, [r+1, r-1, r+2, Math.max(0,r-2)], {
+    visual: a <= 12 ? Array(a-b).fill('🍪').concat(Array(b).fill('🥖')) : [],
+    ctx: 'Las galletas (🍪) son las que quedan'
+  });
+}
+function genMulti() {
+  let maxT = ES_DIFICIL ? 12 : ES_MEDIO ? 9 : 5;
+  let a = rnd(2, maxT), b = rnd(2, maxT);
+  const r = a * b;
+  return makeMC(`¿Cuánto es ${a} × ${b}?`, r, [r+a, r-a, r+b, a+b].filter(x=>x!==r && x>=0), {
+    visual: a * b <= 20 ? Array(r).fill('⭐') : [],
+    ctx: `${a} grupos de ${b}`
+  });
+}
+function genDivision() {
+  const b = rnd(2, ES_DIFICIL ? 9 : 6);
+  const r = rnd(2, ES_DIFICIL ? 10 : 7);
+  const a = b * r;
+  return makeMC(`¿Cuánto es ${a} ÷ ${b}?`, r, [r+1, r-1, r+2, b], {
+    ctx: `Reparte ${a} en grupos de ${b}`
+  });
+}
+function genProblema() {
+  const banco = [
+    { q:'Tienes 12 manzanas y regalas 5. ¿Cuántas te quedan?', a:7, ctx:'Reparte y resta' },
+    { q:'María tiene 3 cajas con 4 galletas cada una. ¿Cuántas galletas tiene?', a:12, ctx:'Multiplica grupos' },
+    { q:'En el bus había 8 personas y suben 6 más. ¿Cuántas hay ahora?', a:14, ctx:'Suma los que llegan' },
+    { q:'Pedro tiene 25 monedas y gasta 8. ¿Cuántas le quedan?', a:17, ctx:'Resta lo gastado' },
+    { q:'Si 5 amigos tienen 4 lápices cada uno, ¿cuántos hay en total?', a:20, ctx:'Multiplica' },
+    { q:'Ana compra 3 libros de RD$15 cada uno. ¿Cuánto paga?', a:45, ctx:'Multiplica el precio' },
+    { q:'Hay 24 alumnos en 4 filas iguales. ¿Cuántos por fila?', a:6, ctx:'Divide en grupos iguales' },
+    { q:'Luis lee 7 páginas el lunes y 9 el martes. ¿Cuántas en total?', a:16, ctx:'Suma los dos días' },
+    { q:'En la granja hay 18 pollitos y 13 son amarillos. ¿Cuántos no son amarillos?', a:5, ctx:'Resta los amarillos' },
+    { q:'Cada perro tiene 4 patas. ¿Cuántas patas tienen 6 perros?', a:24, ctx:'Multiplica' },
+    { q:'Reparte 30 caramelos entre 6 niños. ¿Cuántos para cada uno?', a:5, ctx:'Divide en partes iguales' },
+    { q:'Tienes RD$50 y gastas RD$15 y luego RD$10. ¿Cuánto te queda?', a:25, ctx:'Resta dos veces' },
+  ];
+  const p = pick(banco);
+  return makeMC(p.q, p.a, [p.a+1, p.a-1, p.a+2, p.a-2, p.a*2].filter(x=>x>=0), { ctx:p.ctx });
+}
+function genPatron() {
+  const tipos = [
+    () => { // aritmético
+      const start = rnd(1,5), step = rnd(2,4);
+      const seq = [start, start+step, start+2*step, start+3*step];
+      return { q:`Patrón: ${seq[0]}, ${seq[1]}, ${seq[2]}, ${seq[3]}, ?`, a:start+4*step, ctx:`Sumas ${step} cada vez` };
+    },
+    () => { // duplicar
+      const start = rnd(1,5);
+      const seq = [start, start*2, start*4, start*8];
+      return { q:`Patrón: ${seq[0]}, ${seq[1]}, ${seq[2]}, ${seq[3]}, ?`, a:start*16, ctx:`Cada uno es el doble del anterior` };
+    },
+    () => { // decrecer
+      const start = rnd(20,40), step = rnd(2,4);
+      return { q:`Patrón: ${start}, ${start-step}, ${start-2*step}, ${start-3*step}, ?`, a:start-4*step, ctx:`Restas ${step} cada vez` };
+    },
+  ];
+  const t = pick(tipos)();
+  return makeMC(t.q, t.a, [t.a+1, t.a-1, t.a+2, t.a-2], { ctx:t.ctx });
+}
+function genSecuencia() {
+  // Secuencia ordenar — pero como MC: "¿Qué viene después?"
+  return genPatron();
+}
+function genRompecabezasNum() {
+  // Serie del 1 al 9 donde falta exactamente UN solo número
+  const set = [1,2,3,4,5,6,7,8,9];
+  const falta = pick(set);
+  const mostrar = set.filter(n => n !== falta);
+  return {
+    q: `¿Qué número falta?`,
+    visual: mostrar.map(n => `<span style="font-size:36px;font-weight:bold;color:var(--ambar);padding:0 8px;">${n}</span>`),
+    correcta: falta,
+    opciones: shuffle([falta, ...shuffle(mostrar).slice(0,3)]).map(String),
+    ctx: 'Encuentra el número que completa la serie',
+    visualHTML: true
+  };
+}
+
+function makeMC(q, correcta, wrongs, extra = {}) {
+  // 3 distractores únicos
+  const set = new Set([correcta]);
+  for (const w of wrongs) if (set.size < 4 && w !== correcta && w >= 0) set.add(w);
+  while (set.size < 4) set.add(correcta + rnd(-5, 5) || correcta + 7);
+  const opts = shuffle([...set]).map(String);
+  return { q, correcta: correcta, opciones: opts, ctx: extra.ctx || '', visual: extra.visual || [] };
+}
+
+// ====== RENDER ======
+function setHero() {
+  for (const k of Object.keys(HEROES)) {
+    if (MODO.includes(k)) { document.getElementById('hero').textContent = HEROES[k]; return; }
+  }
+  document.getElementById('hero').textContent = HEROES.default;
+}
+setHero();
+
+function renderPregunta() {
+  if (preguntaIdx >= TOTAL_PREGUNTAS) return endGame();
+
+  const p = generarPregunta();
+  const qEl = document.getElementById('q');
+  const ctxEl = document.getElementById('ctx');
+  const visEl = document.getElementById('visual');
+  const optsEl = document.getElementById('opts');
+  const fbEl = document.getElementById('fb');
+
+  qEl.textContent = p.q;
+  ctxEl.textContent = p.ctx || '';
+  fbEl.textContent = '';
+  fbEl.className = '';
+  document.getElementById('card').classList.remove('flash-correct','flash-wrong');
+
+  // Visual
+  visEl.innerHTML = '';
+  if (MOSTRAR_VISUAL && p.visual && p.visual.length) {
+    p.visual.forEach((v, i) => {
+      const el = document.createElement('span');
+      el.className = 'item';
+      el.style.animationDelay = (i * 0.04) + 's';
+      if (p.visualHTML) el.innerHTML = v;
+      else el.textContent = v;
+      visEl.appendChild(el);
+    });
+  }
+
+  // Opciones
+  optsEl.innerHTML = '';
+  p.opciones.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.textContent = opt;
+    btn.onclick = () => onPick(btn, opt, p);
+    optsEl.appendChild(btn);
+  });
+
+  // Actualizar progreso
+  const pct = (preguntaIdx / TOTAL_PREGUNTAS) * 100;
+  document.getElementById('hud-fill').style.width = pct + '%';
+}
+
+function onPick(btn, opt, p) {
+  document.querySelectorAll('.opt').forEach(b => b.classList.add('disabled'));
+  const correcto = String(opt) === String(p.correcta);
+
+  if (correcto) {
+    btn.classList.add('correct');
+    aciertos++;
+    streak++;
+    bestStreak = Math.max(bestStreak, streak);
+    const ganados = 10 + Math.min(streak, 5) * 2;
+    scoreUI += ganados;
+    document.getElementById('score').textContent = scoreUI;
+    document.getElementById('streak').textContent = streak;
+    flyReward(btn, `+${ganados}`);
+    document.getElementById('card').classList.add('flash-correct');
+    const fb = document.getElementById('fb');
+    fb.textContent = streak >= 3 ? `¡Racha de ${streak}! 🔥` : '¡Correcto! 🎉';
+    fb.className = 'ok';
+  } else {
+    btn.classList.add('wrong');
+    errores++;
+    streak = 0;
+    document.getElementById('streak').textContent = 0;
+    document.getElementById('card').classList.add('flash-wrong');
+    // Mostrar la correcta
+    document.querySelectorAll('.opt').forEach(b => {
+      if (b.textContent === String(p.correcta)) b.classList.add('correct');
+    });
+    const fb = document.getElementById('fb');
+    fb.textContent = `La respuesta era ${p.correcta}`;
+    fb.className = 'err';
+  }
+
+  // Reportar respuesta en tiempo real al host C#
+  if (window.chrome && window.chrome.webview) {
+    window.chrome.webview.postMessage(JSON.stringify({
+      tipo: 'respuesta',
+      correcto: correcto,
+      pregunta: p.q || '',
+      preguntaIdx: preguntaIdx
+    }));
+  }
+
+  preguntaIdx++;
+  setTimeout(renderPregunta, correcto ? 900 : 1500);
+}
+
+function flyReward(fromEl, text) {
+  const rect = fromEl.getBoundingClientRect();
+  const el = document.createElement('div');
+  el.className = 'reward';
+  el.textContent = text;
+  el.style.left = (rect.left + rect.width/2 - 20) + 'px';
+  el.style.top = (rect.top) + 'px';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1000);
+}
+
+function endGame() {
+  const pct = Math.round((aciertos / TOTAL_PREGUNTAS) * 100);
+  const medal = pct >= 90 ? '🏆' : pct >= 70 ? '🥇' : pct >= 50 ? '🥈' : pct >= 30 ? '🥉' : '⭐';
+  const title = pct >= 90 ? '¡Perfecto!' : pct >= 70 ? '¡Excelente!' : pct >= 50 ? '¡Bien hecho!' : '¡Sigue practicando!';
+
+  document.getElementById('medal').textContent = medal;
+  document.getElementById('title').textContent = title;
+  document.getElementById('finalPct').textContent = pct + '%';
+  document.getElementById('summary').innerHTML =
+    `${aciertos} de ${TOTAL_PREGUNTAS} correctas<br>` +
+    `Mejor racha: <b style="color:var(--ambar)">${bestStreak}</b>`;
+  document.getElementById('overlay').classList.add('show');
+  document.getElementById('hud-fill').style.width = '100%';
+
+  window._finalScore = pct;
+}
+
+function finish() {
+  if (window.chrome && window.chrome.webview)
+    window.chrome.webview.postMessage(JSON.stringify({ score: window._finalScore || 0 }));
+}
+
+// Iniciar
+renderPregunta();
+</script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<Window x:Class="LuminaKids.RuletaDiariaWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Ruleta Diaria" Height="500" Width="500"
+        WindowStartupLocation="CenterOwner"
+        AllowsTransparency="True" WindowStyle="None" Background="Transparent">
+    <Border Background="#99000000" CornerRadius="20">
+        <Border Background="White" CornerRadius="20" Margin="20" Padding="20">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <StackPanel Grid.Row="0" Margin="0,0,0,20">
+                    <TextBlock Text="¡Ruleta Diaria!" FontSize="28" FontWeight="Bold" Foreground="#FF9F7A" HorizontalAlignment="Center"/>
+                    <TextBlock Text="Gira la ruleta y gana premios increíbles" FontSize="14" Foreground="#555" HorizontalAlignment="Center" Margin="0,5,0,0"/>
+                </StackPanel>
+                
+                <Grid Grid.Row="1" Margin="20" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <!-- CONTENEDOR DE LA RULETA QUE GIRA -->
+                    <Grid Width="250" Height="250">
+                        <Ellipse Width="250" Height="250" Fill="#F8B739"/>
+                        <!-- Simulando la ruleta con colores -->
+                        <Path Fill="#E74C3C" Data="M 125,125 L 125,0 A 125,125 0 0,1 250,125 Z"/>
+                        <Path Fill="#2ECC71" Data="M 125,125 L 250,125 A 125,125 0 0,1 125,250 Z"/>
+                        <Path Fill="#3498DB" Data="M 125,125 L 125,250 A 125,125 0 0,1 0,125 Z"/>
+                        <Path Fill="#9B59B6" Data="M 125,125 L 0,125 A 125,125 0 0,1 125,0 Z"/>
+                        
+                        <!-- Textos de premios (Posicionados usando Transformaciones para alinearse a cada cuarto) -->
+                        <!-- Cuadrante 1 (Rojo - Arriba Der) -->
+                        <TextBlock Text="50⭐" Foreground="White" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                            <TextBlock.RenderTransform>
+                                <TransformGroup>
+                                    <RotateTransform Angle="45"/>
+                                    <TranslateTransform X="60" Y="-60"/>
+                                </TransformGroup>
+                            </TextBlock.RenderTransform>
+                        </TextBlock>
+                        
+                        <!-- Cuadrante 2 (Verde - Abajo Der) -->
+                        <TextBlock Text="100⭐" Foreground="White" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                            <TextBlock.RenderTransform>
+                                <TransformGroup>
+                                    <RotateTransform Angle="135"/>
+                                    <TranslateTransform X="60" Y="60"/>
+                                </TransformGroup>
+                            </TextBlock.RenderTransform>
+                        </TextBlock>
+
+                        <!-- Cuadrante 3 (Azul - Abajo Izq) -->
+                        <TextBlock Text="200⭐" Foreground="White" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                            <TextBlock.RenderTransform>
+                                <TransformGroup>
+                                    <RotateTransform Angle="225"/>
+                                    <TranslateTransform X="-60" Y="60"/>
+                                </TransformGroup>
+                            </TextBlock.RenderTransform>
+                        </TextBlock>
+
+                        <!-- Cuadrante 4 (Morado - Arriba Izq) -->
+                        <TextBlock Text="¡Jackpot!" Foreground="White" FontSize="16" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                            <TextBlock.RenderTransform>
+                                <TransformGroup>
+                                    <RotateTransform Angle="315"/>
+                                    <TranslateTransform X="-60" Y="-60"/>
+                                </TransformGroup>
+                            </TextBlock.RenderTransform>
+                        </TextBlock>
+
+                        <Grid.RenderTransform>
+                            <RotateTransform x:Name="RuletaTransform" Angle="0" CenterX="125" CenterY="125"/>
+                        </Grid.RenderTransform>
+                    </Grid>
+                    
+                    <!-- PUNTERO Y BOTÓN CENTRAL (No giran) -->
+                    <Polygon Points="0,0 20,0 10,20" Fill="#333" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,-15,0,0"/>
+                    <Ellipse Width="50" Height="50" Fill="White" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Ellipse.Effect><DropShadowEffect Color="#000" Opacity="0.2" BlurRadius="5" ShadowDepth="1"/></Ellipse.Effect>
+                    </Ellipse>
+                    <TextBlock Text="GIRAR" FontSize="12" FontWeight="Bold" Foreground="#333" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
+                
+                <Button x:Name="BtnGirar" Content="¡TIRAR DE LA RULETA!" Grid.Row="2" Height="50" Background="#F8B739" Foreground="White" FontSize="18" FontWeight="Bold" Cursor="Hand" Click="BtnGirar_Click">
+                    <Button.Resources>
+                        <Style TargetType="Border">
+                            <Setter Property="CornerRadius" Value="10"/>
+                        </Style>
+                    </Button.Resources>
+                </Button>
+                <Button x:Name="BtnCerrar" Content="Cerrar" Grid.Row="2" Height="50" Background="#9BA1D2" Foreground="White" FontSize="18" FontWeight="Bold" Cursor="Hand" Click="BtnCerrar_Click" Visibility="Collapsed">
+                    <Button.Resources>
+                        <Style TargetType="Border">
+                            <Setter Property="CornerRadius" Value="10"/>
+                        </Style>
+                    </Button.Resources>
+                </Button>
+            </Grid>
+        </Border>
+    </Border>
+</Window>

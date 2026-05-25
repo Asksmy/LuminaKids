@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Trazado de Formas</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; font-family: 'Segoe UI', sans-serif; }
+  body {
+    background: linear-gradient(135deg, #E0F7FA 0%, #FFE5B4 100%);
+    color: #2C3E50;
+    display: flex; flex-direction: column;
+  }
+  #hud {
+    padding: 18px 30px;
+    display: flex; justify-content: space-around; align-items: center;
+    background: rgba(255,255,255,0.7); backdrop-filter: blur(10px);
+    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+  }
+  .chip {
+    background: white; padding: 10px 22px; border-radius: 30px;
+    font-weight: 800; font-size: 16px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+  }
+  #titulo { font-size: 22px; font-weight: 800; color: #FF9F7A; }
+  #wrap { flex: 1; display: flex; align-items: center; justify-content: center; gap: 20px; padding: 10px; min-height: 0; }
+  #canvas-wrap {
+    background: white; border-radius: 20px; padding: 12px;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.1);
+    max-height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+  }
+  canvas {
+    background: #FAFAFA; border-radius: 12px;
+    cursor: crosshair;
+    max-width: 100%;
+    max-height: 66vh;
+    width: auto;
+    height: auto;
+    aspect-ratio: 1 / 1;
+    display: block;
+  }
+  #panel {
+    display: flex; flex-direction: column; gap: 10px; align-items: center;
+    background: white; border-radius: 20px; padding: 15px;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.1);
+    min-width: 180px;
+    max-height: 100%;
+    justify-content: center;
+    box-sizing: border-box;
+  }
+  #panel h3 { font-size: 13px; color: #999; font-weight: 800; letter-spacing: 1px; }
+  .nombre-forma { font-size: 28px; font-weight: 800; color: #FF9F7A; }
+  .progress-bar {
+    width: 100%; height: 12px; background: #ECF0F1; border-radius: 10px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; background: linear-gradient(90deg, #27AE60, #2ECC71);
+    transition: width 0.3s;
+  }
+  .progress-label { font-size: 13px; font-weight: 700; opacity: 0.7; }
+  button.action {
+    padding: 12px 25px; font-size: 16px; font-weight: 800;
+    background: #F4D03F; color: #2C3E50;
+    border: none; border-radius: 30px; cursor: pointer;
+  }
+  button.action:hover { background: #F8B739; }
+  #overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,0,0,0.85); backdrop-filter: blur(20px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 50; text-align: center; padding: 20px; color: white;
+  }
+  #overlay h1 { font-size: 52px; background: linear-gradient(135deg, #F4D03F, #FF9F7A); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 18px; }
+  #overlay p { font-size: 19px; opacity: 0.85; max-width: 520px; margin-bottom: 25px; line-height: 1.5; }
+  #overlay button {
+    padding: 18px 50px; font-size: 22px; font-weight: 800;
+    background: linear-gradient(135deg, #F4D03F, #F8B739);
+    color: #2C3E50; border: none; border-radius: 50px; cursor: pointer;
+    box-shadow: 0 10px 30px rgba(244,208,63,0.4);
+  }
+</style>
+</head>
+<body>
+<div id="hud">
+  <div id="titulo">Traza: <span id="forma-nombre">Círculo</span></div>
+  <div class="chip">✏️ Forma <span id="num">1</span>/4</div>
+  <div class="chip">⭐ <span id="puntos">0</span></div>
+</div>
+<div id="wrap">
+  <div id="canvas-wrap">
+    <canvas id="canvas" width="500" height="500"></canvas>
+  </div>
+  <div id="panel">
+    <h3>FORMA ACTUAL</h3>
+    <div class="nombre-forma" id="panel-nombre">Círculo</div>
+    <div style="width: 90px; height: 90px;" id="panel-icono"></div>
+    <div style="width:100%;">
+      <div class="progress-label">Cobertura: <span id="cov">0</span>%</div>
+      <div class="progress-bar"><div class="progress-fill" id="cov-fill" style="width:0%"></div></div>
+    </div>
+    <button class="action" onclick="reiniciarForma()">🔁 Reintentar</button>
+    <button class="action" onclick="validarForma()" style="background:#27AE60;color:white;">✓ Validar</button>
+  </div>
+</div>
+<div id="overlay">
+  <h1>✏️ Trazado de Formas</h1>
+  <p>Sigue las <b>líneas punteadas</b> con el mouse para trazar cada forma. Cuando hayas cubierto suficiente del trazo, presiona <b>Validar</b>.</p>
+  <button onclick="iniciar()">¡Comenzar!</button>
+</div>
+
+<script>
+const FORMAS = [
+  { nombre: 'Círculo', icono: '⭕', draw: drawCircle, check: checkCircle },
+  { nombre: 'Cuadrado', icono: '🟨', draw: drawSquare, check: checkSquare },
+  { nombre: 'Triángulo', icono: '🔺', draw: drawTriangle, check: checkTriangle },
+  { nombre: 'Estrella', icono: '⭐', draw: drawStar, check: checkStar }
+];
+
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+let forma = 0;
+let dibujando = false;
+let trazado = []; // {x,y}
+let puntos = 0;
+let resultadosForma = [];
+
+function iniciar() {
+  document.getElementById('overlay').style.display = 'none';
+  forma = 0; puntos = 0; resultadosForma = [];
+  cargarForma();
+}
+
+function cargarForma() {
+  if (forma >= FORMAS.length) return finalizar();
+  document.getElementById('num').textContent = forma + 1;
+  document.getElementById('forma-nombre').textContent = FORMAS[forma].nombre;
+  document.getElementById('panel-nombre').textContent = FORMAS[forma].nombre;
+  document.getElementById('panel-icono').innerHTML = `<div style="font-size:80px;text-align:center;">${FORMAS[forma].icono}</div>`;
+  trazado = [];
+  document.getElementById('cov').textContent = '0';
+  document.getElementById('cov-fill').style.width = '0%';
+  redraw();
+}
+
+function redraw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = '#85C1E9';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([10, 8]);
+  FORMAS[forma].draw();
+  ctx.setLineDash([]);
+  // Trazado del usuario
+  if (trazado.length > 1) {
+    ctx.strokeStyle = '#FF9F7A';
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(trazado[0].x, trazado[0].y);
+    for (let i = 1; i < trazado.length; i++) ctx.lineTo(trazado[i].x, trazado[i].y);
+    ctx.stroke();
+  }
+}
+
+function reiniciarForma() {
+  trazado = [];
+  document.getElementById('cov').textContent = '0';
+  document.getElementById('cov-fill').style.width = '0%';
+  redraw();
+}
+
+function validarForma() {
+  if (trazado.length < 10) {
+    alert('Traza algo primero');
+    return;
+  }
+  const cov = FORMAS[forma].check(trazado);
+  resultadosForma.push(cov);
+  const pts = Math.round(cov);
+  puntos += pts;
+  document.getElementById('puntos').textContent = puntos;
+  setTimeout(() => { forma++; cargarForma(); }, 700);
+}
+
+// Eventos canvas
+function getPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: (e.clientX - rect.left) * (canvas.width / rect.width),
+    y: (e.clientY - rect.top) * (canvas.height / rect.height)
+  };
+}
+canvas.addEventListener('mousedown', e => { dibujando = true; const p = getPos(e); trazado.push(p); });
+canvas.addEventListener('mousemove', e => {
+  if (!dibujando) return;
+  const p = getPos(e);
+  trazado.push(p);
+  // Cobertura en vivo
+  const cov = FORMAS[forma].check(trazado);
+  document.getElementById('cov').textContent = Math.round(cov);
+  document.getElementById('cov-fill').style.width = cov + '%';
+  redraw();
+});
+canvas.addEventListener('mouseup', () => dibujando = false);
+canvas.addEventListener('mouseleave', () => dibujando = false);
+
+// ============= DIBUJO DE GUÍAS =============
+function drawCircle() {
+  ctx.beginPath();
+  ctx.arc(250, 250, 180, 0, Math.PI*2);
+  ctx.stroke();
+}
+function drawSquare() {
+  ctx.beginPath();
+  ctx.rect(70, 70, 360, 360);
+  ctx.stroke();
+}
+function drawTriangle() {
+  ctx.beginPath();
+  ctx.moveTo(250, 60);
+  ctx.lineTo(440, 420);
+  ctx.lineTo(60, 420);
+  ctx.closePath();
+  ctx.stroke();
+}
+function drawStar() {
+  const cx = 250, cy = 250, R = 180, r = 80;
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const ang = -Math.PI/2 + i * Math.PI/5;
+    const rad = i % 2 === 0 ? R : r;
+    const x = cx + rad * Math.cos(ang);
+    const y = cy + rad * Math.sin(ang);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.stroke();
+}
+
+// ============= VALIDACIÓN POR COBERTURA DE PUNTOS DE CONTROL =============
+function calculateCoverage(pts, checkpoints, tolerance = 30) {
+  if (!pts || pts.length === 0) return 0;
+  let visitedCount = 0;
+  checkpoints.forEach(cp => {
+    const isVisited = pts.some(p => Math.hypot(p.x - cp.x, p.y - cp.y) < tolerance);
+    if (isVisited) visitedCount++;
+  });
+  return (visitedCount / checkpoints.length) * 100;
+}
+
+function checkCircle(pts) {
+  const cps = [];
+  const count = 40;
+  for (let i = 0; i < count; i++) {
+    const ang = (i / count) * Math.PI * 2;
+    cps.push({ x: 250 + 180 * Math.cos(ang), y: 250 + 180 * Math.sin(ang) });
+  }
+  return calculateCoverage(pts, cps, 30);
+}
+
+function checkSquare(pts) {
+  const cps = [];
+  const steps = 10;
+  for (let i = 0; i < steps; i++) cps.push({ x: 70 + (360 * i / steps), y: 70 });
+  for (let i = 0; i < steps; i++) cps.push({ x: 430, y: 70 + (360 * i / steps) });
+  for (let i = 0; i < steps; i++) cps.push({ x: 430 - (360 * i / steps), y: 430 });
+  for (let i = 0; i < steps; i++) cps.push({ x: 70, y: 430 - (360 * i / steps) });
+  return calculateCoverage(pts, cps, 30);
+}
+
+function checkTriangle(pts) {
+  const cps = [];
+  const steps = 15;
+  for (let i = 0; i < steps; i++) cps.push({ x: 250 + (190 * i / steps), y: 60 + (360 * i / steps) });
+  for (let i = 0; i < steps; i++) cps.push({ x: 440 - (380 * i / steps), y: 420 });
+  for (let i = 0; i < steps; i++) cps.push({ x: 60 + (190 * i / steps), y: 420 - (360 * i / steps) });
+  return calculateCoverage(pts, cps, 35);
+}
+
+function checkStar(pts) {
+  const base = [];
+  const cx = 250, cy = 250, R = 180, r = 80;
+  for (let i = 0; i < 10; i++) {
+    const ang = -Math.PI/2 + i * Math.PI/5;
+    const rad = i % 2 === 0 ? R : r;
+    base.push({ x: cx + rad * Math.cos(ang), y: cy + rad * Math.sin(ang) });
+  }
+  const cps = [];
+  const steps = 5;
+  for (let s = 0; s < 10; s++) {
+    const p1 = base[s];
+    const p2 = base[(s + 1) % 10];
+    for (let i = 0; i < steps; i++) {
+      cps.push({
+        x: p1.x + (p2.x - p1.x) * i / steps,
+        y: p1.y + (p2.y - p1.y) * i / steps
+      });
+    }
+  }
+  return calculateCoverage(pts, cps, 30);
+}
+
+function finalizar() {
+  const promedio = resultadosForma.length ? resultadosForma.reduce((a,b)=>a+b,0) / resultadosForma.length : 0;
+  const score = Math.round(promedio);
+  const overlay = document.getElementById('overlay');
+  overlay.innerHTML = `
+    <h1>✏️ ¡Excelente artista!</h1>
+    <p>Trazaste <b>${FORMAS.length} formas</b> con precisión promedio de <b>${score}%</b>.</p>
+    <p style="font-size:28px;color:#F4D03F;">Puntaje: <b>${score}</b>/100</p>
+  `;
+  overlay.style.display = 'flex';
+  setTimeout(() => {
+    if (window.chrome && window.chrome.webview) {
+      window.chrome.webview.postMessage(JSON.stringify({ score }));
+    }
+  }, 2500);
+}
+</script>
+</body>
+</html>

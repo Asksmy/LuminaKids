@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Taller de Arte</title>
+<style>
+  :root {
+    --dorado:#F4D03F; --ambar:#F8B739; --coral:#FF9F7A; --celeste:#85C1E9;
+    --exito:#27AE60; --error:#E74C3C; --tinta:#2C3E50;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; }
+  body {
+    background: linear-gradient(135deg, #FFD3E2 0%, #FFE6B3 33%, #C2F0E9 66%, #C8B6FF 100%);
+    background-size: 400% 400%;
+    animation: shift 18s ease infinite;
+    font-family: 'Segoe UI', sans-serif;
+    color:var(--tinta); min-height:100vh; display:flex; flex-direction:column;
+    overflow-x:hidden;
+  }
+  @keyframes shift { 0%,100% { background-position: 0 50%; } 50% { background-position: 100% 50%; } }
+
+  #ui {
+    padding:14px 22px; display:flex; justify-content:space-between; align-items:center;
+    background:rgba(255,255,255,0.5); backdrop-filter:blur(10px);
+  }
+  .stat { font-size:17px; font-weight:600; color:var(--tinta); }
+  .stat b { color:#7048b8; font-size:22px; margin-left:6px; }
+  #hud-progress { flex:1; max-width:260px; margin:0 16px; height:10px; background:rgba(255,255,255,0.5); border-radius:5px; overflow:hidden; }
+  #hud-progress > div { height:100%; background:linear-gradient(90deg, #7048b8, var(--coral), var(--ambar)); border-radius:5px; transition:width 0.5s; width:0%; }
+
+  #stage {
+    flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:22px 16px; gap:16px;
+  }
+
+  .lienzo {
+    background: rgba(255,255,255,0.95);
+    border-radius: 22px;
+    padding: 26px 28px;
+    box-shadow: 0 22px 50px rgba(0,0,0,0.2);
+    max-width: 620px; width:100%;
+    animation: pop-in 0.5s cubic-bezier(0.34,1.56,0.64,1);
+    text-align:center;
+  }
+  @keyframes pop-in { from { transform:scale(0.85); opacity:0; } to { transform:scale(1); opacity:1; } }
+
+  .lienzo.flash-correct { animation: glow-good 0.7s; }
+  .lienzo.flash-wrong { animation: shake 0.4s; }
+  @keyframes glow-good { 50% { box-shadow: 0 0 0 6px var(--exito), 0 22px 50px rgba(0,0,0,0.2); } }
+  @keyframes shake { 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+
+  .pregunta { font-size:22px; font-weight:bold; margin:8px 0 16px; }
+
+  /* Para mostrar patrones */
+  .patron {
+    display:flex; gap:8px; justify-content:center; align-items:center;
+    flex-wrap:wrap; padding:18px;
+    background: linear-gradient(135deg, #f7f5fc, #efe9f9);
+    border-radius:14px; margin:16px 0;
+  }
+  .patron .pt-item {
+    font-size:40px; padding:8px;
+    animation: spawn 0.35s cubic-bezier(0.34,1.56,0.64,1) backwards;
+  }
+  .patron .pt-q { font-size:46px; color:var(--coral); font-weight:bold; }
+  @keyframes spawn { from { transform:scale(0); } to { transform:scale(1); } }
+
+  /* Para mostrar colores */
+  .swatches { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin:14px 0; }
+  .sw { width:80px; height:80px; border-radius:14px; box-shadow:0 6px 16px rgba(0,0,0,0.15); border:4px solid white; position:relative; }
+  .sw .sw-label { position:absolute; bottom:-22px; left:0; right:0; text-align:center; font-size:12px; font-weight:bold; color:var(--tinta); }
+  .plus { font-size:36px; color:#aaa; display:flex; align-items:center; }
+  .eq   { font-size:32px; color:#777; display:flex; align-items:center; padding:0 6px; }
+  .sw.qm { background:#ddd; display:flex; align-items:center; justify-content:center; font-size:48px; color:var(--coral); }
+
+  .opciones { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin-top:18px; }
+  .opt {
+    padding:16px 20px; font-size:18px; font-weight:700;
+    background: linear-gradient(135deg, #fff, #faf5ff);
+    color:var(--tinta);
+    border:3px solid #e0d5f5;
+    border-radius:14px; cursor:pointer; transition:all 0.15s;
+    min-height:60px; display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .opt:hover { transform:translateY(-2px); border-color:#7048b8; box-shadow:0 6px 18px rgba(112,72,184,0.3); }
+  .opt.disabled { pointer-events:none; opacity:0.65; }
+  .opt.correct { background:linear-gradient(135deg, #d4f4d4, #a8e6a8); border-color:var(--exito); color:#1c5e1c; animation: pop 0.3s; }
+  .opt.wrong   { background:linear-gradient(135deg, #fcd4d4, #f4a8a8); border-color:var(--error); color:#7a1c1c; animation: shake 0.35s; }
+  @keyframes pop { 50% { transform:scale(1.06); } }
+
+  /* Opciones de color */
+  .opt.is-color { font-size:0; padding:8px; min-height:80px; min-width:80px; position:relative; }
+  .opt.is-color .color-fill { width:100%; height:60px; border-radius:8px; }
+  .opt.is-color .color-name { position:absolute; bottom:6px; left:0; right:0; font-size:13px; color:var(--tinta); }
+
+  #fb { font-size:16px; font-weight:600; min-height:22px; margin-top:14px; }
+  #fb.ok  { color:var(--exito); }
+  #fb.err { color:var(--error); }
+
+  .reward {
+    position:fixed; pointer-events:none; font-size:28px; font-weight:bold;
+    color:#7048b8; text-shadow:0 2px 8px rgba(0,0,0,0.4);
+    animation: fly-up 1s forwards;
+  }
+  @keyframes fly-up { 0% { transform:translateY(0); opacity:1; } 100% { transform:translateY(-80px) scale(1.4); opacity:0; } }
+
+  #overlay {
+    position:fixed; inset:0; background:rgba(0,0,0,0.88); display:none;
+    flex-direction:column; align-items:center; justify-content:center;
+    z-index:100; padding:20px; text-align:center; color:white;
+  }
+  #overlay.show { display:flex; animation: fadeIn 0.4s; }
+  @keyframes fadeIn { from {opacity:0;} to {opacity:1;} }
+  #overlay h1 { font-size:46px; color:var(--coral); margin-bottom:8px; }
+  #overlay .medal { font-size:80px; margin:10px 0; animation: bounce 1s; }
+  @keyframes bounce { 0%,100% {transform:scale(1);} 50% {transform:scale(1.15);} }
+  #overlay .summary { font-size:20px; margin:12px 0; line-height:1.6; }
+  #overlay .pct { font-size:64px; font-weight:bold; color:var(--ambar); }
+  #btnEnd {
+    margin-top:24px; padding:16px 48px; font-size:20px; font-weight:bold;
+    background:linear-gradient(135deg, #7048b8, var(--coral));
+    color:white; border:none; border-radius:24px; cursor:pointer;
+    box-shadow: 0 8px 24px rgba(112,72,184,0.5);
+  }
+  #btnEnd:hover { transform:scale(1.05); }
+</style>
+</head>
+<body>
+<div id="ui">
+  <div class="stat">🎨<b id="score">0</b></div>
+  <div id="hud-progress"><div id="hud-fill"></div></div>
+  <div class="stat">🔥<b id="streak">0</b></div>
+</div>
+
+<div id="stage">
+  <div class="lienzo" id="lienzo">
+    <div class="pregunta" id="q">Cargando...</div>
+    <div id="contenido"></div>
+    <div class="opciones" id="opts"></div>
+    <div id="fb"></div>
+  </div>
+</div>
+
+<div id="overlay">
+  <div class="medal" id="medal">🎨</div>
+  <h1 id="title">¡Obra Completada!</h1>
+  <div class="pct" id="finalPct">0%</div>
+  <div class="summary" id="summary"></div>
+  <button id="btnEnd" onclick="finish()">Continuar ✓</button>
+</div>
+
+<script>
+'use strict';
+
+const params = new URLSearchParams(location.search);
+const MODO = (params.get('modo') || 'patrones').toLowerCase();
+const NIVEL = (params.get('nivel') || '1').toLowerCase();
+let TOTAL = 5;
+if (NIVEL.includes('medio') || NIVEL === '2') TOTAL = 6;
+if (NIVEL.includes('dif') || NIVEL === '3') TOTAL = 7;
+
+let idx = 0, aciertos = 0, streak = 0, best = 0, scoreUI = 0;
+const vistas = new Set();
+
+function pick(a){return a[Math.floor(Math.random()*a.length)];}
+function shuf(a){return [...a].sort(()=>Math.random()-0.5);}
+
+// ====== PATRONES ======
+const PATRONES = [
+  { q:'¿Qué sigue en la secuencia?', seq:['🔴','🔵','🔴','🔵','🔴','?'], a:'🔵', w:['🔴','🟢','🟡'] },
+  { q:'¿Qué sigue en la secuencia?', seq:['🌟','⭐','🌟','⭐','🌟','?'], a:'⭐', w:['🌟','✨','💫'] },
+  { q:'¿Qué sigue en la secuencia?', seq:['🔺','🔵','🔵','🔺','🔵','🔵','?'], a:'🔺', w:['🔵','🟢','🔴'] },
+  { q:'¿Qué sigue en la secuencia?', seq:['🐶','🐱','🐶','🐱','🐶','?'], a:'🐱', w:['🐶','🐭','🐰'] },
+  { q:'¿Qué sigue en la secuencia?', seq:['☀️','🌙','☀️','🌙','☀️','?'], a:'🌙', w:['☀️','⭐','☁️'] },
+  { q:'¿Qué sigue en la secuencia?', seq:['1','2','3','1','2','3','1','?'], a:'2', w:['1','3','4'] },
+  { q:'¿Qué sigue en la secuencia?', seq:['🔴','🔴','🔵','🔴','🔴','🔵','🔴','?'], a:'🔴', w:['🔵','🟢','🟡'] },
+  { q:'¿Qué sigue en la secuencia?', seq:['A','B','C','A','B','C','A','?'], a:'B', w:['A','C','D'] },
+  { q:'¿Qué sigue en la secuencia?', seq:['🌸','🌼','🌺','🌸','🌼','🌺','🌸','?'], a:'🌼', w:['🌸','🌺','🌹'] },
+  { q:'¿Qué sigue en la secuencia?', seq:['👆','✋','👆','✋','👆','✋','?'], a:'👆', w:['✋','👊','👍'] },
+];
+
+// ====== TEORÍA DEL COLOR ======
+const COLORES = [
+  { q:'¿Qué color se forma al mezclar rojo y amarillo?',
+    mezcla:[['Rojo','#E74C3C'],['Amarillo','#F4D03F']],
+    a:['Naranja','#FF9F43'], w:[['Verde','#27AE60'],['Morado','#9B59B6'],['Marrón','#8B4513']] },
+
+  { q:'¿Qué color se forma al mezclar azul y amarillo?',
+    mezcla:[['Azul','#3498DB'],['Amarillo','#F4D03F']],
+    a:['Verde','#27AE60'], w:[['Naranja','#FF9F43'],['Morado','#9B59B6'],['Rojo','#E74C3C']] },
+
+  { q:'¿Qué color se forma al mezclar rojo y azul?',
+    mezcla:[['Rojo','#E74C3C'],['Azul','#3498DB']],
+    a:['Morado','#9B59B6'], w:[['Verde','#27AE60'],['Naranja','#FF9F43'],['Rosa','#FFC0CB']] },
+
+  { q:'¿Cuáles son los colores primarios?',
+    info:'Los primarios no se forman al mezclar otros.',
+    a:'Rojo, Amarillo, Azul', w:['Verde, Naranja, Morado','Blanco, Negro, Gris','Rosa, Lila, Celeste'], textOnly:true },
+
+  { q:'¿Cuáles son colores secundarios?',
+    info:'Se forman al mezclar dos primarios.',
+    a:'Verde, Naranja, Morado', w:['Rojo, Azul, Amarillo','Blanco, Negro, Gris','Marrón, Beige, Crema'], textOnly:true },
+
+  { q:'¿Qué color se forma al mezclar blanco y rojo?',
+    mezcla:[['Blanco','#FFFFFF'],['Rojo','#E74C3C']],
+    a:['Rosa','#FFB6C1'], w:[['Morado','#9B59B6'],['Naranja','#FF9F43'],['Marrón','#8B4513']] },
+
+  { q:'El opuesto del rojo en el círculo cromático es:',
+    a:['Verde','#27AE60'], w:[['Azul','#3498DB'],['Amarillo','#F4D03F'],['Morado','#9B59B6']] },
+
+  { q:'El opuesto del amarillo en el círculo cromático es:',
+    a:['Morado','#9B59B6'], w:[['Verde','#27AE60'],['Azul','#3498DB'],['Rojo','#E74C3C']] },
+
+  { q:'Los colores cálidos son:',
+    a:'Rojo, Amarillo, Naranja', w:['Azul, Verde, Morado','Blanco, Negro, Gris','Rosa, Lila, Beige'], textOnly:true },
+
+  { q:'Los colores fríos son:',
+    a:'Azul, Verde, Morado', w:['Rojo, Amarillo, Naranja','Negro, Marrón, Beige','Rosa, Coral, Crema'], textOnly:true },
+];
+
+function escogerBanco() {
+  if (MODO.includes('color') || MODO.includes('teoria')) return { banco: COLORES, tipo: 'color' };
+  return { banco: PATRONES, tipo: 'patron' };
+}
+
+const { banco, tipo } = escogerBanco();
+
+function renderPatron(p) {
+  const cont = document.getElementById('contenido');
+  cont.innerHTML = '';
+  const wrap = document.createElement('div');
+  wrap.className = 'patron';
+  p.seq.forEach((s, i) => {
+    const el = document.createElement('span');
+    el.className = s === '?' ? 'pt-q' : 'pt-item';
+    el.textContent = s;
+    el.style.animationDelay = (i * 0.05) + 's';
+    wrap.appendChild(el);
+  });
+  cont.appendChild(wrap);
+
+  const optsEl = document.getElementById('opts');
+  optsEl.innerHTML = '';
+  shuf([p.a, ...p.w]).forEach(o => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.style.fontSize = '32px';
+    btn.textContent = o;
+    btn.dataset.val = o;
+    btn.onclick = () => onPick(btn, o, p);
+    optsEl.appendChild(btn);
+  });
+}
+
+function renderColor(p) {
+  const cont = document.getElementById('contenido');
+  cont.innerHTML = '';
+
+  if (p.mezcla) {
+    const sw = document.createElement('div');
+    sw.className = 'swatches';
+    p.mezcla.forEach(([n, c], i) => {
+      if (i > 0) {
+        const plus = document.createElement('div');
+        plus.className = 'plus';
+        plus.textContent = '+';
+        sw.appendChild(plus);
+      }
+      const div = document.createElement('div');
+      div.className = 'sw';
+      div.style.background = c;
+      const lab = document.createElement('div');
+      lab.className = 'sw-label';
+      lab.textContent = n;
+      div.appendChild(lab);
+      sw.appendChild(div);
+    });
+    const eq = document.createElement('div');
+    eq.className = 'eq';
+    eq.textContent = '=';
+    sw.appendChild(eq);
+    const qm = document.createElement('div');
+    qm.className = 'sw qm';
+    qm.textContent = '?';
+    sw.appendChild(qm);
+    cont.appendChild(sw);
+  } else if (p.info) {
+    const inf = document.createElement('div');
+    inf.style.cssText = 'font-style:italic;color:#666;margin:8px 0;font-size:15px';
+    inf.textContent = p.info;
+    cont.appendChild(inf);
+  }
+
+  const optsEl = document.getElementById('opts');
+  optsEl.innerHTML = '';
+  const candidates = shuf([p.a, ...p.w]);
+  candidates.forEach(o => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    if (p.textOnly) {
+      btn.textContent = o;
+      btn.dataset.val = o;
+    } else {
+      // o = [nombre, color]
+      btn.classList.add('is-color');
+      const fill = document.createElement('div');
+      fill.className = 'color-fill';
+      fill.style.background = o[1];
+      const name = document.createElement('div');
+      name.className = 'color-name';
+      name.textContent = o[0];
+      btn.appendChild(fill);
+      btn.appendChild(name);
+      btn.dataset.val = o[0];
+    }
+    btn.onclick = () => onPick(btn, p.textOnly ? o : o[0], p);
+    optsEl.appendChild(btn);
+  });
+}
+
+function siguiente() {
+  if (idx >= TOTAL) return endGame();
+  let intentos = 0, p;
+  do {
+    p = pick(banco);
+    intentos++;
+  } while (vistas.has(p.q + (p.seq ? p.seq.join(',') : '')) && intentos < 30);
+  vistas.add(p.q + (p.seq ? p.seq.join(',') : ''));
+
+  document.getElementById('q').textContent = p.q;
+  const fb = document.getElementById('fb');
+  fb.textContent = ''; fb.className = '';
+  document.getElementById('lienzo').classList.remove('flash-correct','flash-wrong');
+
+  if (tipo === 'color') renderColor(p);
+  else renderPatron(p);
+
+  document.getElementById('hud-fill').style.width = (idx / TOTAL * 100) + '%';
+}
+
+function valDeRespuesta(p) {
+  // a puede ser string (textOnly), array [nombre,color], o emoji
+  if (Array.isArray(p.a)) return p.a[0];
+  return p.a;
+}
+
+function onPick(btn, opt, p) {
+  document.querySelectorAll('.opt').forEach(b => b.classList.add('disabled'));
+  const correctaVal = valDeRespuesta(p);
+  if (opt === correctaVal) {
+    btn.classList.add('correct');
+    aciertos++; streak++; best = Math.max(best, streak);
+    const ganados = 10 + Math.min(streak, 5) * 2;
+    scoreUI += ganados;
+    document.getElementById('score').textContent = scoreUI;
+    document.getElementById('streak').textContent = streak;
+    document.getElementById('lienzo').classList.add('flash-correct');
+    flyReward(btn, `+${ganados}`);
+    const fb = document.getElementById('fb');
+    fb.textContent = streak >= 3 ? `¡Racha de ${streak}! 🎨` : '¡Perfecto! 🎨';
+    fb.className = 'ok';
+  } else {
+    btn.classList.add('wrong');
+    streak = 0;
+    document.getElementById('streak').textContent = 0;
+    document.getElementById('lienzo').classList.add('flash-wrong');
+    document.querySelectorAll('.opt').forEach(b => {
+      if (b.dataset.val === correctaVal) b.classList.add('correct');
+    });
+    const fb = document.getElementById('fb');
+    fb.textContent = `Era: ${correctaVal}`;
+    fb.className = 'err';
+  }
+  // Reportar respuesta en tiempo real al host C#
+  if (window.chrome && window.chrome.webview) {
+    window.chrome.webview.postMessage(JSON.stringify({
+      tipo: 'respuesta',
+      correcto: opt === correctaVal,
+      pregunta: p.q || '',
+      preguntaIdx: idx
+    }));
+  }
+
+  idx++;
+  setTimeout(siguiente, opt === correctaVal ? 900 : 1500);
+}
+
+function flyReward(fromEl, text) {
+  const rect = fromEl.getBoundingClientRect();
+  const el = document.createElement('div');
+  el.className = 'reward';
+  el.textContent = text;
+  el.style.left = (rect.left + rect.width/2 - 20) + 'px';
+  el.style.top = rect.top + 'px';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1000);
+}
+
+function endGame() {
+  const pct = Math.round((aciertos / TOTAL) * 100);
+  const medal = pct >= 90 ? '🏆' : pct >= 70 ? '🥇' : pct >= 50 ? '🥈' : pct >= 30 ? '🥉' : '🎨';
+  const title = pct >= 90 ? '¡Eres un artista!' : pct >= 70 ? '¡Buena obra!' : pct >= 50 ? '¡Bien hecho!' : '¡Sigue creando!';
+  document.getElementById('medal').textContent = medal;
+  document.getElementById('title').textContent = title;
+  document.getElementById('finalPct').textContent = pct + '%';
+  document.getElementById('summary').innerHTML =
+    `${aciertos} de ${TOTAL} correctas<br>Mejor racha: <b style="color:#7048b8">${best}</b>`;
+  document.getElementById('overlay').classList.add('show');
+  document.getElementById('hud-fill').style.width = '100%';
+  window._finalScore = pct;
+}
+
+function finish() {
+  if (window.chrome && window.chrome.webview)
+    window.chrome.webview.postMessage(JSON.stringify({ score: window._finalScore || 0 }));
+}
+
+siguiente();
+</script>
+</body>
+</html>

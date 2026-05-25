@@ -1,0 +1,459 @@
+<Window x:Class="LuminaKids.LoginWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Lumina Kids – Educación Inclusiva y Aprendizaje Adaptativo"
+        Icon="LuminaKids.ico"
+        Height="620" Width="920"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="CanMinimize"
+        FontFamily="Segoe UI">
+    <Window.Background>
+        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#FFF9EC" Offset="0"/>
+            <GradientStop Color="#FFECD2" Offset="1"/>
+        </LinearGradientBrush>
+    </Window.Background>
+
+    <Window.Resources>
+        <!-- Estilo TextBox -->
+        <Style x:Key="InputStyle" TargetType="TextBox">
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="Padding" Value="36,0,12,0"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="#333"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#E8E8E8"/>
+            <Setter Property="BorderThickness" Value="2"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsFocused" Value="True">
+                                <Setter Property="BorderBrush" Value="#F8B739"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Estilo PasswordBox -->
+        <Style x:Key="PasswordStyle" TargetType="PasswordBox">
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="Padding" Value="36,0,12,0"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="#333"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#E8E8E8"/>
+            <Setter Property="BorderThickness" Value="2"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="PasswordBox">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsFocused" Value="True">
+                                <Setter Property="BorderBrush" Value="#F8B739"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Botón primario -->
+        <Style x:Key="BtnPrimary" TargetType="Button">
+            <Setter Property="Height" Value="44"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="#5a3a00"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" CornerRadius="12" Background="#F8B739">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#F4D03F"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#e0a800"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Botón de rol -->
+        <Style x:Key="RoleBtnStyle" TargetType="RadioButton">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <StackPanel HorizontalAlignment="Center" Cursor="Hand">
+                            <TextBlock x:Name="icon" Text="{TemplateBinding Tag}" FontSize="22" HorizontalAlignment="Center" Margin="0,0,0,4"/>
+                            <ContentPresenter HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Foreground" Value="#888"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="FontSize" Value="12"/>
+        </Style>
+
+        <!-- Label -->
+        <Style x:Key="FieldLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="#555"/>
+            <Setter Property="Margin" Value="0,0,0,5"/>
+        </Style>
+
+        <!-- Tab -->
+        <Style x:Key="TabBtnStyle" TargetType="RadioButton">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="bd" Background="White" Padding="0,14" Cursor="Hand">
+                            <ContentPresenter HorizontalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter Property="Foreground" Value="#2d2d2d"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="#555"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Foreground" Value="#BBB"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="GroupName" Value="Tabs"/>
+        </Style>
+
+        <Style x:Key="ComboStyle" TargetType="ComboBox">
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="#333"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#E8E8E8"/>
+            <Setter Property="BorderThickness" Value="2"/>
+            <Setter Property="Padding" Value="12,0,8,0"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="370"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- PANEL IZQUIERDO – Branding -->
+        <Border x:Name="PanelBranding" Grid.Column="0" CornerRadius="0">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#85C1E9" Offset="0"/>
+                    <GradientStop Color="#5DADE2" Offset="0.4"/>
+                    <GradientStop Color="#3498DB" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.Background>
+            <Grid>
+                <Ellipse Width="200" Height="200" Opacity="0.12" Fill="White"
+                     HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-60,-60,0"/>
+                <Ellipse Width="250" Height="250" Opacity="0.08" Fill="White"
+                     HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-40,0,0,-80"/>
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                    <Border Width="110" Height="110" CornerRadius="55" Background="White" HorizontalAlignment="Center" Margin="0,0,0,14">
+                        <Border.Effect>
+                            <DropShadowEffect Color="#000" Opacity="0.15" BlurRadius="16" ShadowDepth="4"/>
+                        </Border.Effect>
+                        <Image x:Name="LuminaKidsLogo" Source="Assets/logo.png" Width="90" Height="90" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Image.Clip>
+       <EllipseGeometry RadiusX="45" RadiusY="45" Center="45,45"/>
+    </Image.Clip>
+                       </Image>
+                    </Border>
+                    <TextBlock Text="Lumina Kids" FontFamily="Segoe UI Black" FontSize="30" FontWeight="Black" Foreground="White" HorizontalAlignment="Center">
+                        <TextBlock.Effect>
+                            <DropShadowEffect Color="#000" Opacity="0.15" BlurRadius="6" ShadowDepth="2"/>
+                        </TextBlock.Effect>
+                    </TextBlock>
+                    <TextBlock Text="&quot;Cada niño es una luz única&quot;" FontSize="12" FontStyle="Italic" FontWeight="SemiBold"
+                           Foreground="#F0F0F0" HorizontalAlignment="Center" Margin="0,4,0,4"/>
+                    <TextBlock Text="Educación Inclusiva · Aprendizaje Adaptativo" FontSize="11" FontWeight="SemiBold"
+                           Foreground="#D6EAF8" HorizontalAlignment="Center" Margin="0,0,0,14"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <StackPanel.Background>
+                            <SolidColorBrush  Opacity="0.98"/>
+                        </StackPanel.Background>
+                        <TextBlock Text="★" FontSize="22" Margin="5,0" Foreground="#FF9F7A"/>
+                        <TextBlock Text="✨" FontSize="22" Margin="5,0" Foreground="#85C1E9"/>
+                        <TextBlock Text="🌟" FontSize="22" Margin="5,0" Foreground="#FFD700"/>
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- PANEL DERECHO – Formularios -->
+        <Border Grid.Column="1" Background="#FAFAFA" CornerRadius="0,0,0,0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" Background="White" BorderBrush="#EFEFEF" BorderThickness="0,0,0,2">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="3"/>
+                        </Grid.RowDefinitions>
+                        <UniformGrid Grid.Row="0" Columns="2">
+                            <RadioButton x:Name="TabLogin" Style="{StaticResource TabBtnStyle}" Content="🔐  Iniciar Sesión"
+                                     IsChecked="True" Checked="TabLogin_Checked"/>
+                            <RadioButton x:Name="TabRegister" Style="{StaticResource TabBtnStyle}" Content="📝  Registrar Estudiante"
+                                     Checked="TabRegister_Checked"/>
+                        </UniformGrid>
+                        <!-- Sliding indicator bar -->
+                        <Border x:Name="TabIndicator" Grid.Row="1" Background="#3498DB" Height="3" 
+                                HorizontalAlignment="Left" Width="275" CornerRadius="2">
+                            <Border.RenderTransform>
+                                <TranslateTransform x:Name="TabIndicatorTransform" X="0"/>
+                            </Border.RenderTransform>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" x:Name="FormScrollViewer">
+                    <Grid ClipToBounds="True">
+                        <!-- LOGIN PANEL -->
+                        <StackPanel x:Name="PanelLogin" Margin="36,28,36,28">
+                            <TextBlock Text="¡Bienvenido de vuelta! 👋" FontFamily="Segoe UI Black" FontSize="21" Foreground="#2d2d2d" Margin="0,0,0,3"/>
+                            <TextBlock Text="Selecciona tu rol e ingresa tus credenciales" FontSize="12" Foreground="#999" Margin="0,0,0,18"/>
+
+                            <UniformGrid Columns="2" Margin="0,0,0,18" Height="72">
+                                <Border x:Name="BorderRolEstudiante" CornerRadius="10" BorderThickness="2" BorderBrush="#3498DB" Background="#EBF5FB" Padding="10,8" Margin="0,0,6,0">
+                                    <RadioButton x:Name="RolEstudiante" Style="{StaticResource RoleBtnStyle}" Tag="🎓" Content="Estudiante" GroupName="Rol" IsChecked="True" Checked="Rol_Checked"/>
+                                </Border>
+                                <Border x:Name="BorderRolAdmin" CornerRadius="10" BorderThickness="2" BorderBrush="#E8E8E8" Background="White" Padding="10,8" Margin="6,0,0,0">
+                                    <RadioButton x:Name="RolAdmin" Style="{StaticResource RoleBtnStyle}" Tag="⚙️" Content="Administrador" GroupName="Rol" Checked="Rol_Checked"/>
+                                </Border>
+                            </UniformGrid>
+
+                            <Border x:Name="LoginErrorBorder" Background="#FDE8E0" BorderBrush="#F5C6B8" BorderThickness="1"
+                                CornerRadius="8" Padding="12,9" Margin="0,0,0,12" Visibility="Collapsed">
+                                <TextBlock x:Name="LoginErrorMsg" FontSize="12" FontWeight="Bold" Foreground="#A03020" TextWrapping="Wrap"/>
+                            </Border>
+                            <Border x:Name="LoginSuccessBorder" Background="#D4EDDA" BorderBrush="#C3E6CB" BorderThickness="1"
+                                CornerRadius="8" Padding="12,9" Margin="0,0,0,12" Visibility="Collapsed">
+                                <TextBlock Text="✅ Acceso concedido. Cargando..." FontSize="12" FontWeight="Bold" Foreground="#155724"/>
+                            </Border>
+
+                            <TextBlock Text="USUARIO" Style="{StaticResource FieldLabel}"/>
+                            <Grid Margin="0,0,0,14">
+                                <TextBox x:Name="TxtLoginUser" Style="{StaticResource InputStyle}"/>
+                                <TextBlock Text="👤" FontSize="14" Foreground="#BBB" VerticalAlignment="Center" Margin="12,0,0,0" IsHitTestVisible="False"/>
+                                <TextBlock Text="Ej: Pedro01" Foreground="#BBB" VerticalAlignment="Center" Margin="36,0,0,0" IsHitTestVisible="False">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Text, ElementName=TxtLoginUser}" Value="">
+                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+
+                            <TextBlock Text="CONTRASEÑA" Style="{StaticResource FieldLabel}"/>
+                            <Grid Margin="0,0,0,6">
+                                <PasswordBox x:Name="TxtLoginPass" Style="{StaticResource PasswordStyle}" PasswordChar="●"
+                                             PasswordChanged="TxtLoginPass_PasswordChanged"/>
+                                <TextBox x:Name="TxtLoginPassVisible" Style="{StaticResource InputStyle}" Visibility="Collapsed"
+                                         TextChanged="TxtLoginPassVisible_TextChanged"/>
+                                <TextBlock Text="🔒" FontSize="14" Foreground="#BBB" VerticalAlignment="Center" Margin="12,0,0,0" IsHitTestVisible="False"/>
+                            </Grid>
+                            <CheckBox x:Name="ChkMostrarContra" Content="👁 Mostrar contraseña" FontSize="11.5" Foreground="#777"
+                                      Margin="0,0,0,14" Cursor="Hand"
+                                      Checked="ChkMostrarContra_Checked" Unchecked="ChkMostrarContra_Unchecked"/>
+
+                            <Grid Margin="0,0,0,20">
+                                <CheckBox x:Name="ChkRecordar" Content="Recordarme" IsChecked="True" FontSize="12" Foreground="#666" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                <TextBlock Text="¿Olvidaste tu contraseña?" FontSize="12" FontWeight="Bold" Foreground="#85C1E9" Cursor="Hand"
+                                       HorizontalAlignment="Right" VerticalAlignment="Center" MouseLeftButtonUp="TxtOlvide_Click"/>
+                            </Grid>
+
+                            <Button x:Name="BtnLogin" Content="Iniciar Sesión  →" Style="{StaticResource BtnPrimary}" Click="BtnLogin_Click"/>
+                            <TextBlock Text="© 2026 Lumina Kids. Todos los derechos reservados." FontSize="11" Foreground="#CCC" HorizontalAlignment="Center" Margin="0,14,0,0"/>
+                        </StackPanel>
+
+                        <!-- REGISTER PANEL -->
+                        <StackPanel x:Name="PanelRegister" Margin="36,24,36,24" Visibility="Collapsed">
+                            <TextBlock Text="Nuevo Estudiante 🎒" FontFamily="Segoe UI Black" FontSize="21" Foreground="#2d2d2d" Margin="0,0,0,3"/>
+                            <TextBlock Text="Los campos marcados con * son obligatorios" FontSize="12" Foreground="#999" Margin="0,0,0,16"/>
+
+                            <Border x:Name="RegErrorBorder" Background="#FDE8E0" BorderBrush="#F5C6B8" BorderThickness="1"
+                                CornerRadius="8" Padding="12,9" Margin="0,0,0,12" Visibility="Collapsed">
+                                <TextBlock x:Name="RegErrorMsg" FontSize="12" FontWeight="Bold" Foreground="#A03020" TextWrapping="Wrap"/>
+                            </Border>
+                            <Border x:Name="RegSuccessBorder" Background="#D4EDDA" BorderBrush="#C3E6CB" BorderThickness="1"
+                                CornerRadius="8" Padding="12,9" Margin="0,0,0,12" Visibility="Collapsed">
+                                <TextBlock x:Name="RegSuccessMsg" FontSize="12" FontWeight="Bold" Foreground="#155724"/>
+                            </Border>
+
+                            <!-- Nombre / Apellido -->
+                            <Grid Margin="0,0,0,14">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="12"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="NOMBRE *" Style="{StaticResource FieldLabel}"/>
+                                    <Grid>
+                                        <TextBox x:Name="TxtNombre" Style="{StaticResource InputStyle}"/>
+                                        <TextBlock Text="👦" FontSize="13" Foreground="#BBB" VerticalAlignment="Center" Margin="12,0,0,0" IsHitTestVisible="False"/>
+                                    </Grid>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="APELLIDO *" Style="{StaticResource FieldLabel}"/>
+                                    <Grid>
+                                        <TextBox x:Name="TxtApellido" Style="{StaticResource InputStyle}"/>
+                                        <TextBlock Text="👤" FontSize="13" Foreground="#BBB" VerticalAlignment="Center" Margin="12,0,0,0" IsHitTestVisible="False"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- Usuario / Correo -->
+                            <Grid Margin="0,0,0,14">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="12"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="USUARIO *" Style="{StaticResource FieldLabel}"/>
+                                    <Grid>
+                                        <TextBox x:Name="TxtRegUser" Style="{StaticResource InputStyle}"/>
+                                        <TextBlock Text="👤" FontSize="13" Foreground="#BBB" VerticalAlignment="Center" Margin="12,0,0,0" IsHitTestVisible="False"/>
+                                    </Grid>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="CORREO" Style="{StaticResource FieldLabel}"/>
+                                    <Grid>
+                                        <TextBox x:Name="TxtCorreo" Style="{StaticResource InputStyle}"/>
+                                        <TextBlock Text="✉️" FontSize="13" Foreground="#BBB" VerticalAlignment="Center" Margin="12,0,0,0" IsHitTestVisible="False"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- Contraseña -->
+                            <Grid Margin="0,0,0,14">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="12"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="CONTRASEÑA *" Style="{StaticResource FieldLabel}"/>
+                                    <Grid>
+                                        <PasswordBox x:Name="TxtRegPass" Style="{StaticResource PasswordStyle}" PasswordChar="●"
+                                                     PasswordChanged="TxtRegPass_PasswordChanged"/>
+                                        <TextBox x:Name="TxtRegPassVisible" Style="{StaticResource InputStyle}" Visibility="Collapsed"
+                                                 TextChanged="TxtRegPassVisible_TextChanged"/>
+                                        <TextBlock Text="🔒" FontSize="13" Foreground="#BBB" VerticalAlignment="Center" Margin="12,0,0,0" IsHitTestVisible="False"/>
+                                    </Grid>
+                                    <Border x:Name="IndicadorContrasena" Visibility="Collapsed" CornerRadius="6" Padding="8,3"
+                                            Margin="0,4,0,0" HorizontalAlignment="Left">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock x:Name="TxtFuerzaContrasena" Text="Débil" FontSize="11" FontWeight="Bold"/>
+                                            <TextBlock Text=" — " FontSize="11" Foreground="#888"/>
+                                            <TextBlock x:Name="TxtConsejosContrasena" Text="" FontSize="11" Foreground="#666"/>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="CONFIRMAR *" Style="{StaticResource FieldLabel}"/>
+                                    <Grid>
+                                        <PasswordBox x:Name="TxtRegPass2" Style="{StaticResource PasswordStyle}" PasswordChar="●"
+                                                     PasswordChanged="TxtRegPass2_PasswordChanged"/>
+                                        <TextBox x:Name="TxtRegPass2Visible" Style="{StaticResource InputStyle}" Visibility="Collapsed"
+                                                 TextChanged="TxtRegPass2Visible_TextChanged"/>
+                                        <TextBlock Text="🔒" FontSize="13" Foreground="#BBB" VerticalAlignment="Center" Margin="12,0,0,0" IsHitTestVisible="False"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- Checkbox mostrar contraseña en registro -->
+                            <CheckBox x:Name="ChkRegMostrarContra" Content="👁 Mostrar contraseña" FontSize="11.5" Foreground="#777"
+                                      Margin="0,-6,0,14" Cursor="Hand"
+                                      Checked="ChkRegMostrarContra_Checked" Unchecked="ChkRegMostrarContra_Unchecked"/>
+
+                            <!-- Condición / Plan -->
+                            <Grid Margin="0,0,0,14">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="12"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="CONDICIÓN" Style="{StaticResource FieldLabel}"/>
+                                    <ComboBox x:Name="CmbCondicion" Style="{StaticResource ComboStyle}">
+                                        <ComboBoxItem Content="Sin especificar" IsSelected="True"/>
+                                        <ComboBoxItem Content="Desarrollo tipico"/>
+                                        <ComboBoxItem Content="Dislexia leve"/>
+                                        <ComboBoxItem Content="Dislexia moderada"/>
+                                        <ComboBoxItem Content="TDAH"/>
+                                        <ComboBoxItem Content="Autismo nivel 1"/>
+                                        <ComboBoxItem Content="Autismo nivel 2"/>
+                                        <ComboBoxItem Content="Sindrome de Down"/>
+                                        <ComboBoxItem Content="Hipoacusia leve"/>
+                                        <ComboBoxItem Content="Discapacidad visual parcial"/>
+                                        <ComboBoxItem Content="Discapacidad motora leve"/>
+                                        <ComboBoxItem Content="Retraso en el lenguaje"/>
+                                    </ComboBox>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="PLAN" Style="{StaticResource FieldLabel}"/>
+                                    <ComboBox x:Name="CmbPlan" Style="{StaticResource ComboStyle}">
+                                        <ComboBoxItem Content="Plan Basico (Gratis)" IsSelected="True"/>
+                                        <ComboBoxItem Content="Plan Estandar (RD$500)"/>
+                                        <ComboBoxItem Content="Plan Premium (RD$1,200)"/>
+                                        <ComboBoxItem Content="Plan Becado (Gratis)"/>
+                                    </ComboBox>
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- Materias a reforzar -->
+                            <TextBlock Text="¿QUÉ MATERIAS NECESITAS REFORZAR? *" Style="{StaticResource FieldLabel}" Margin="0,4,0,8"/>
+                            <Border Background="White" BorderBrush="#E8E8E8" BorderThickness="2" CornerRadius="10" Padding="12,10" Margin="0,0,0,18">
+                                <WrapPanel x:Name="PanelMaterias">
+                                    <!-- Se llena dinámicamente -->
+                                </WrapPanel>
+                            </Border>
+
+                            <Button x:Name="BtnRegister" Content="Registrar Estudiante  →" Style="{StaticResource BtnPrimary}" Click="BtnRegister_Click"/>
+                        </StackPanel>
+                    </Grid>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

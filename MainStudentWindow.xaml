@@ -1,0 +1,1292 @@
+<Window x:Class="LuminaKids.MainStudentWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ctrl="clr-namespace:LuminaKids.Controls"
+        Title="Lumina Kids – Mi Espacio"
+        Icon="LuminaKids.ico"
+        Height="780" Width="1280" MinHeight="640" MinWidth="1100"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None"
+        FontFamily="Segoe UI"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display"
+        Background="#0E0B2E">
+    <!--
+    ====================================================================
+       MainStudentWindow.xaml  ·  v2 — Spicetify themed + OPTIMIZADO
+       
+       Cambios clave respecto al primer rediseño:
+        ✓ Fondo unificado en UN solo control C# (StarFieldCanvas):
+          reemplaza ~50 storyboards XAML por 1 timer + 1 bitmap cacheado.
+        ✓ Eliminadas: nubes (4), globos (4), sol pulsante, halos pulsantes,
+          cohete animado, mascota saltando, estrella del banner oscilando,
+          ~13 estrellas individuales. Reducción masiva de carga de UI.
+        ✓ Compatible con el ThemeManager (7 temas tipo Spicetify).
+        ✓ TODOS los x:Name y handlers conservados 1:1 — no se toca .xaml.cs.
+    ====================================================================
+    -->
+
+    <Window.Resources>
+
+        <!-- ===== COLORES BASE ===== -->
+        <SolidColorBrush x:Key="BrushTinta"      Color="#2C3E50"/>
+        <SolidColorBrush x:Key="BrushDorado"    Color="#F4D03F"/>
+        <SolidColorBrush x:Key="BrushAmbar"     Color="#F8B739"/>
+        <SolidColorBrush x:Key="BrushCoral"     Color="#FF9F7A"/>
+        <SolidColorBrush x:Key="BrushCeleste"   Color="#85C1E9"/>
+        <SolidColorBrush x:Key="BrushTextoSoft" Color="#9BA1D2"/>
+        <SolidColorBrush x:Key="MenuIconBgBrush" Color="#332E66"/>
+
+        <SolidColorBrush x:Key="StudentCardBgBrush" Color="White"/>
+        <SolidColorBrush x:Key="StudentCardBorderBrush" Color="#E2E8F0"/>
+        <SolidColorBrush x:Key="StudentInnerCardBgBrush" Color="#F8FAFC"/>
+        <SolidColorBrush x:Key="StudentInnerCardBorderBrush" Color="#E2E8F0"/>
+        <SolidColorBrush x:Key="StudentActivityCardBgBrush" Color="White"/>
+        <SolidColorBrush x:Key="StudentPopupBgBrush" Color="White"/>
+        <SolidColorBrush x:Key="StudentPopupTextBrush" Color="#2C3E50"/>
+        
+        <SolidColorBrush x:Key="PlanCardBasicoBg" Color="#F1F5F9"/>
+        <SolidColorBrush x:Key="PlanCardBorderBasico" Color="#CBD5E1"/>
+        <SolidColorBrush x:Key="PlanCardEstandarBg" Color="#E0F2FE"/>
+        <SolidColorBrush x:Key="PlanCardBorderEstandar" Color="#7DD3FC"/>
+        <SolidColorBrush x:Key="PlanCardPremiumBg" Color="#FEF3C7"/>
+        <SolidColorBrush x:Key="PlanCardBorderPremium" Color="#FCD34D"/>
+        <SolidColorBrush x:Key="PlanCardBecadoBg" Color="#DCFCE7"/>
+        <SolidColorBrush x:Key="PlanCardBorderBecado" Color="#86EFAC"/>
+        <SolidColorBrush x:Key="PlanCardTextMain" Color="#1E293B"/>
+        <SolidColorBrush x:Key="PlanCardTextMuted" Color="#64748B"/>
+
+        <!-- Gradiente noche por defecto (el ThemeManager lo sobreescribe via code-behind) -->
+        <LinearGradientBrush x:Key="GradNoche" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#2D1B69" Offset="0"/>
+            <GradientStop Color="#1A1248" Offset="0.5"/>
+            <GradientStop Color="#0E0B2E" Offset="1"/>
+        </LinearGradientBrush>
+
+        <LinearGradientBrush x:Key="GradDorado" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#FFE680" Offset="0"/>
+            <GradientStop Color="#F8B739" Offset="0.55"/>
+            <GradientStop Color="#FF9F7A" Offset="1"/>
+        </LinearGradientBrush>
+
+        <!-- ===== MENÚ LATERAL ===== -->
+        <Style x:Key="MenuButtonStyle" TargetType="RadioButton">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#A0A6DA"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="12,2"/>
+            <Setter Property="Padding" Value="14,11"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}"
+                                CornerRadius="14" Padding="{TemplateBinding Padding}">
+                            <Border.RenderTransform>
+                                <TranslateTransform X="0"/>
+                            </Border.RenderTransform>
+                            <StackPanel Orientation="Horizontal">
+                                <Border x:Name="iconWrap" Width="32" Height="32" CornerRadius="11"
+                                        Background="{DynamicResource MenuIconBgBrush}" Margin="0,0,12,0">
+                                    <Border.RenderTransformOrigin>0.5,0.5</Border.RenderTransformOrigin>
+                                    <Border.RenderTransform>
+                                        <ScaleTransform/>
+                                    </Border.RenderTransform>
+                                    <TextBlock Text="{TemplateBinding Tag}" FontSize="15" FontFamily="Segoe UI Emoji"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <ContentPresenter VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#3A3470"/>
+                                <Setter TargetName="iconWrap" Property="Opacity" Value="1"/>
+                                <Setter Property="Foreground" Value="#DADEFF"/>
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard><Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="bd"
+                                            Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
+                                            To="5" Duration="0:0:0.18">
+                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="iconWrap"
+                                            Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
+                                            To="1.15" Duration="0:0:0.16">
+                                            <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="iconWrap"
+                                            Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
+                                            To="1.15" Duration="0:0:0.16">
+                                            <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard></BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard><Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="bd"
+                                            Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
+                                            To="0" Duration="0:0:0.18"/>
+                                        <DoubleAnimation Storyboard.TargetName="iconWrap"
+                                            Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
+                                            To="1" Duration="0:0:0.16"/>
+                                        <DoubleAnimation Storyboard.TargetName="iconWrap"
+                                            Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
+                                            To="1" Duration="0:0:0.16"/>
+                                    </Storyboard></BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="bd" Property="Background">
+                                    <Setter.Value>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                            <GradientStop Color="#6B5BFF" Offset="0"/>
+                                            <GradientStop Color="#9F6BFF" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Setter.Value>
+                                </Setter>
+                                <Setter TargetName="iconWrap" Property="Background">
+                                    <Setter.Value>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                            <GradientStop Color="#FFE680" Offset="0"/>
+                                            <GradientStop Color="#F8B739" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Setter.Value>
+                                </Setter>
+                                <Setter TargetName="iconWrap" Property="Effect">
+                                    <Setter.Value>
+                                        <DropShadowEffect Color="#F8B739" Opacity="0.85" BlurRadius="16" ShadowDepth="0"/>
+                                    </Setter.Value>
+                                </Setter>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ===== ESTILO BOTÓN DE SALIR ===== -->
+        <Style x:Key="StudentLogoutBtn" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#FF9F7A"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="12,32,12,10"/>
+            <Setter Property="Padding" Value="14,11"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}"
+                                CornerRadius="14" Padding="{TemplateBinding Padding}">
+                            <Border.RenderTransform>
+                                <TranslateTransform X="0"/>
+                            </Border.RenderTransform>
+                            <StackPanel Orientation="Horizontal">
+                                <Border x:Name="iconWrap" Width="32" Height="32" CornerRadius="11"
+                                        Background="#4A2022" Margin="0,0,12,0">
+                                    <Border.RenderTransformOrigin>0.5,0.5</Border.RenderTransformOrigin>
+                                    <Border.RenderTransform>
+                                        <ScaleTransform/>
+                                    </Border.RenderTransform>
+                                    <TextBlock Text="🚪" FontSize="15"
+                                               FontFamily="Segoe UI Emoji"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <ContentPresenter VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#4F2E35"/>
+                                <Setter TargetName="iconWrap" Property="Background" Value="#6A2E35"/>
+                                <Setter Property="Foreground" Value="#FFAF90"/>
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard><Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="bd"
+                                            Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
+                                            To="5" Duration="0:0:0.18">
+                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="iconWrap"
+                                            Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
+                                            To="1.15" Duration="0:0:0.16">
+                                            <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="iconWrap"
+                                            Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
+                                            To="1.15" Duration="0:0:0.16">
+                                            <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard></BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard><Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="bd"
+                                            Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
+                                            To="0" Duration="0:0:0.18"/>
+                                        <DoubleAnimation Storyboard.TargetName="iconWrap"
+                                            Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
+                                            To="1" Duration="0:0:0.16"/>
+                                        <DoubleAnimation Storyboard.TargetName="iconWrap"
+                                            Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
+                                            To="1" Duration="0:0:0.16"/>
+                                    </Storyboard></BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#3F2228"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="StudentLogoutBtnLight" TargetType="Button" BasedOn="{StaticResource StudentLogoutBtn}">
+            <Setter Property="Foreground" Value="#C0392B"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}"
+                                CornerRadius="14" Padding="{TemplateBinding Padding}">
+                            <Border.RenderTransform>
+                                <TranslateTransform X="0"/>
+                            </Border.RenderTransform>
+                            <StackPanel Orientation="Horizontal">
+                                <Border x:Name="iconWrap" Width="32" Height="32" CornerRadius="11"
+                                        Background="#FDEDEC" Margin="0,0,12,0">
+                                    <Border.RenderTransformOrigin>0.5,0.5</Border.RenderTransformOrigin>
+                                    <Border.RenderTransform>
+                                        <ScaleTransform/>
+                                    </Border.RenderTransform>
+                                    <TextBlock Text="🚪" FontSize="15"
+                                               FontFamily="Segoe UI Emoji"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <ContentPresenter VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#FADBD8"/>
+                                <Setter TargetName="iconWrap" Property="Background" Value="#F5B7B1"/>
+                                <Setter Property="Foreground" Value="#A93226"/>
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard><Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="bd"
+                                            Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
+                                            To="5" Duration="0:0:0.18">
+                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="iconWrap"
+                                            Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
+                                            To="1.15" Duration="0:0:0.16">
+                                            <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="iconWrap"
+                                            Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
+                                            To="1.15" Duration="0:0:0.16">
+                                            <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard></BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard><Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="bd"
+                                            Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
+                                            To="0" Duration="0:0:0.18"/>
+                                        <DoubleAnimation Storyboard.TargetName="iconWrap"
+                                            Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
+                                            To="1" Duration="0:0:0.16"/>
+                                        <DoubleAnimation Storyboard.TargetName="iconWrap"
+                                            Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
+                                            To="1" Duration="0:0:0.16"/>
+                                    </Storyboard></BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#F2D7D5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="MenuButtonStyleLight" TargetType="RadioButton" BasedOn="{StaticResource MenuButtonStyle}">
+            <Setter Property="Foreground" Value="#444"/>
+        </Style>
+
+        <Style x:Key="GoldButton" TargetType="Button">
+            <Setter Property="Background" Value="{StaticResource GradDorado}"/>
+            <Setter Property="Foreground" Value="#2C3E50"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="18,10"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}"
+                                CornerRadius="14" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Opacity" Value="0.92"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="ScrollBar">
+            <Setter Property="Width" Value="8"/>
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+
+    </Window.Resources>
+
+    <Grid>
+        <!-- ============================================================ -->
+        <!-- CAPA 1: FONDO ANIMADO — UN solo control optimizado.           -->
+        <!-- El code-behind escribe BackgroundBrush, StarColor desde el    -->
+        <!-- ThemeManager al cargar el tema del usuario.                   -->
+        <!-- ============================================================ -->
+        <ctrl:StarFieldCanvas x:Name="FondoAnimado"
+                              BackgroundBrush="{StaticResource GradNoche}"
+                              StarColor="White"
+                              StarCount="80"
+                              ShootingStarsEnabled="True"/>
+
+        <!-- ============================================================ -->
+        <!-- CAPA 2: LAYOUT REAL                                            -->
+        <!-- ============================================================ -->
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="40"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- CUSTOM TITLE BAR -->
+            <Grid Grid.Row="0" Background="#0A081F" MouseDown="TitleBar_MouseDown">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal" Margin="14,0,0,0">
+                    <TextBlock Text="🚀" FontFamily="Segoe UI Emoji" FontSize="16" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBlock Text="Lumina Kids – Mi Espacio" FontSize="12" FontWeight="SemiBold" Foreground="#9BA1D2" VerticalAlignment="Center"/>
+                </StackPanel>
+                
+                <StackPanel Grid.Column="2" Orientation="Horizontal">
+                    <Button Width="46" Background="Transparent" BorderThickness="0" Foreground="#9BA1D2" FontSize="14" Cursor="Hand" Click="BtnMinimize_Click">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="bg" Background="{TemplateBinding Background}">
+                                    <TextBlock Text="─" FontFamily="Segoe UI" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bg" Property="Background" Value="#20FFFFFF"/><Setter Property="Foreground" Value="White"/></Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                    <Button Width="46" Background="Transparent" BorderThickness="0" Foreground="#9BA1D2" FontSize="12" Cursor="Hand" Click="BtnMaximize_Click">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="bg" Background="{TemplateBinding Background}">
+                                    <TextBlock Text="⬜" FontFamily="Segoe UI Emoji" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bg" Property="Background" Value="#20FFFFFF"/><Setter Property="Foreground" Value="White"/></Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                    <Button Width="46" Background="Transparent" BorderThickness="0" Foreground="#9BA1D2" FontSize="12" Cursor="Hand" Click="BtnCloseWindow_Click">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="bg" Background="{TemplateBinding Background}">
+                                    <TextBlock Text="✕" FontFamily="Segoe UI" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bg" Property="Background" Value="#E81123"/><Setter Property="Foreground" Value="White"/></Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="270"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+            <!-- =================== SIDEBAR =================== -->
+            <Border x:Name="SidebarBorder" Grid.Column="0"
+                    Background="{StaticResource GradNoche}"
+                    CornerRadius="0,28,28,0" Margin="0">
+                <Border.Effect>
+                    <DropShadowEffect Color="#000" Opacity="0.35" BlurRadius="30" ShadowDepth="6" Direction="0"/>
+                </Border.Effect>
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- decorative aurora orbs -->
+                    <Border Grid.RowSpan="3" Width="280" Height="280" CornerRadius="140"
+                            HorizontalAlignment="Left" VerticalAlignment="Top"
+                            Margin="-120,-100,0,0" Opacity="0.28" IsHitTestVisible="False">
+                        <Border.Background>
+                            <RadialGradientBrush>
+                                <GradientStop Color="#6B5BFF" Offset="0"/>
+                                <GradientStop Color="Transparent" Offset="1"/>
+                            </RadialGradientBrush>
+                        </Border.Background>
+                    </Border>
+                    <Border Grid.RowSpan="3" Width="200" Height="200" CornerRadius="100"
+                            HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                            Margin="0,0,-80,-60" Opacity="0.18" IsHitTestVisible="False">
+                        <Border.Background>
+                            <RadialGradientBrush>
+                                <GradientStop Color="#F4D03F" Offset="0"/>
+                                <GradientStop Color="Transparent" Offset="1"/>
+                            </RadialGradientBrush>
+                        </Border.Background>
+                    </Border>
+                    <Border Grid.RowSpan="3" Width="140" Height="140" CornerRadius="70"
+                            HorizontalAlignment="Center" VerticalAlignment="Center"
+                            Margin="30,80,0,0" Opacity="0.1" IsHitTestVisible="False">
+                        <Border.Background>
+                            <RadialGradientBrush>
+                                <GradientStop Color="#9F6BFF" Offset="0"/>
+                                <GradientStop Color="Transparent" Offset="1"/>
+                            </RadialGradientBrush>
+                        </Border.Background>
+                    </Border>
+
+                    <!-- ===== PERFIL ===== -->
+                    <StackPanel Grid.Row="0" Margin="0,32,0,18" HorizontalAlignment="Center">
+                        <Border Width="80" Height="80" CornerRadius="40" Margin="0,0,0,14"
+                                BorderBrush="#FFE680" BorderThickness="3"
+                                Cursor="Hand" MouseLeftButtonUp="BtnPerfil_Click">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#FFD86E" Offset="0"/>
+                                    <GradientStop Color="#F8B739" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <TextBlock x:Name="TxtAvatar" Text="👦" FontSize="42"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+
+                        <TextBlock x:Name="TxtNombreCompleto" Text="Estudiante"
+                                   FontSize="17" FontWeight="Bold" Foreground="White"
+                                   HorizontalAlignment="Center"/>
+                        <TextBlock x:Name="TxtTituloActivo" Text=""
+                                   FontSize="10" Foreground="#FFD86E" HorizontalAlignment="Center"
+                                   Margin="0,3,0,0" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="TxtNivelGrado" Text="Nivel 1 - Aula Arcoíris"
+                                   FontSize="11" Foreground="#B5BBE8" HorizontalAlignment="Center"
+                                   Margin="0,3,0,10"/>
+
+                        <StackPanel x:Name="PanelEstrellas" Orientation="Horizontal"
+                                    HorizontalAlignment="Center" Margin="0,0,0,14">
+                            <TextBlock Text="⭐" FontSize="14" Foreground="#FFD86E"/>
+                            <TextBlock Text="⭐" FontSize="14" Foreground="#FFD86E"/>
+                            <TextBlock Text="⭐" FontSize="14" Foreground="#FFD86E"/>
+                            <TextBlock Text="☆" FontSize="14" Foreground="#9BA1D2"/>
+                            <TextBlock Text="☆" FontSize="14" Foreground="#9BA1D2"/>
+                        </StackPanel>
+
+                        <!-- ============ STREAK BADGE ============
+                             Visible cuando RachaDias >= 1.
+                             Color cambia según el nivel de la racha (1-2: gris,
+                             3-6: naranja, 7+: rojo intenso con pulso).
+                             Se setea desde code-behind en MostrarRacha(). -->
+                        <Border x:Name="BadgeRacha" CornerRadius="14" Padding="14,5"
+                                Background="#3D2A20" BorderBrush="#FF6F3C" BorderThickness="1.5"
+                                HorizontalAlignment="Center" Margin="0,0,0,12"
+                                Visibility="Collapsed" Cursor="Arrow"
+                                ToolTip="¡Días seguidos practicando! No rompas la racha.">
+                            <Border.Effect>
+                                <DropShadowEffect Color="#FF6F3C" Opacity="0.55" BlurRadius="14" ShadowDepth="0"/>
+                            </Border.Effect>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock x:Name="IconoRacha" Text="🔥" FontSize="16" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtRachaDias" Text="0" FontSize="14" FontWeight="Black"
+                                           Foreground="White" VerticalAlignment="Center"/>
+                                <TextBlock Text=" días" FontSize="11" FontWeight="SemiBold"
+                                           Foreground="#FFD8B5" VerticalAlignment="Center" Margin="3,0,0,0"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Grid Width="210">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock x:Name="LblMiProgreso" Text="AVENTURA DE HOY"
+                                       FontSize="9" FontWeight="Bold" Foreground="#9BA1D2" Margin="0,0,0,3"/>
+                            <TextBlock x:Name="TxtXp" Text="0/5 actividades"
+                                       FontSize="9" FontWeight="Bold" Foreground="#9BA1D2"
+                                       HorizontalAlignment="Right" Margin="0,0,0,3"/>
+                            <Border Grid.Row="1" Height="10" Background="#332E66" CornerRadius="5">
+                                <Border x:Name="BarXpFill" HorizontalAlignment="Left" Width="0"
+                                        CornerRadius="5">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                            <GradientStop Color="#FFE680" Offset="0"/>
+                                            <GradientStop Color="#F8B739" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                </Border>
+                            </Border>
+                            <TextBlock x:Name="TxtCaminoPct" Grid.Row="2" Text="0%"
+                                       FontSize="10" Foreground="#FFD86E"
+                                       HorizontalAlignment="Center" Margin="0,4,0,0" FontWeight="Bold"/>
+                        </Grid>
+                    </StackPanel>
+
+                    <!-- ===== MENU ===== -->
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Hidden">
+                        <StackPanel x:Name="PanelMenuLinks" Margin="0,8,0,20">
+                            <TextBlock x:Name="LblMenuEspacio" Text="MI ESPACIO" FontSize="9.5" FontWeight="Bold" Foreground="#8B91C8" Margin="24,10,0,6"/>
+                            <RadioButton x:Name="BtnMenuInicio"   Content="Inicio"        Tag="🏠" IsChecked="True" Style="{StaticResource MenuButtonStyle}" Checked="BtnMenuInicio_Checked"/>
+                            <RadioButton x:Name="BtnMenuMaterias" Content="Mis Materias"  Tag="📚"                  Style="{StaticResource MenuButtonStyle}" Checked="BtnMenuMisMaterias_Checked"/>
+                            <RadioButton x:Name="BtnMenuTareas"   Content="Tareas"        Tag="✅"                   Style="{StaticResource MenuButtonStyle}" Checked="BtnMenuTareas_Checked"/>
+
+                            <Border Height="1" Margin="18,10,18,0" Opacity="0.28"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="Transparent" Offset="0"/><GradientStop Color="#9B9FC0" Offset="0.5"/><GradientStop Color="Transparent" Offset="1"/></LinearGradientBrush></Border.Background></Border>
+                            <TextBlock x:Name="LblMenuMaterias"  Text="MATERIAS"     FontSize="9.5" FontWeight="Bold" Foreground="#8B91C8" Margin="24,8,0,6"/>
+                            <ItemsControl x:Name="PanelMateriasMenu"/>
+
+                            <Border Height="1" Margin="18,10,18,0" Opacity="0.28"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="Transparent" Offset="0"/><GradientStop Color="#9B9FC0" Offset="0.5"/><GradientStop Color="Transparent" Offset="1"/></LinearGradientBrush></Border.Background></Border>
+                            <TextBlock x:Name="LblMenuProgreso"  Text="MI PROGRESO" FontSize="9.5" FontWeight="Bold" Foreground="#8B91C8" Margin="24,8,0,6"/>
+                            <RadioButton x:Name="BtnMenuLogros"   Content="Mis Logros" Tag="🏆" Style="{StaticResource MenuButtonStyle}" Checked="BtnMenuLogros_Checked"/>
+                            <RadioButton x:Name="BtnMenuReportes" Content="Reportes"   Tag="📊" Style="{StaticResource MenuButtonStyle}" Checked="BtnMenuReportes_Checked"/>
+
+                            <Border Height="1" Margin="18,10,18,0" Opacity="0.28"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="Transparent" Offset="0"/><GradientStop Color="#9B9FC0" Offset="0.5"/><GradientStop Color="Transparent" Offset="1"/></LinearGradientBrush></Border.Background></Border>
+                            <TextBlock x:Name="LblMenuActividades" Text="ACTIVIDADES" FontSize="9.5" FontWeight="Bold" Foreground="#8B91C8" Margin="24,8,0,6"/>
+                            <RadioButton x:Name="BtnMenuJuegos" Content="Juegos" Tag="🎮" Style="{StaticResource MenuButtonStyle}" Checked="BtnMenuJuegos_Checked"/>
+
+                            <Border Height="1" Margin="18,10,18,0" Opacity="0.28"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="Transparent" Offset="0"/><GradientStop Color="#9B9FC0" Offset="0.5"/><GradientStop Color="Transparent" Offset="1"/></LinearGradientBrush></Border.Background></Border>
+                            <TextBlock x:Name="LblMenuRecompensas" Text="RECOMPENSAS" FontSize="9.5" FontWeight="Bold" Foreground="#8B91C8" Margin="24,8,0,6"/>
+                            <RadioButton x:Name="BtnMenuPaseLumina" Content="Star Pass ⭐" Tag="🎟️" Style="{StaticResource MenuButtonStyle}" Checked="BtnPaseLumina_SidebarClick"/>
+                            <RadioButton x:Name="BtnMenuTienda"     Content="Tienda ⭐"    Tag="🛒" Style="{StaticResource MenuButtonStyle}" Checked="BtnTienda_SidebarClick"/>
+
+                            <Border Height="1" Margin="18,10,18,0" Opacity="0.28"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="Transparent" Offset="0"/><GradientStop Color="#9B9FC0" Offset="0.5"/><GradientStop Color="Transparent" Offset="1"/></LinearGradientBrush></Border.Background></Border>
+                            <TextBlock x:Name="LblMenuCuenta" Text="MI CUENTA" FontSize="9.5" FontWeight="Bold" Foreground="#8B91C8" Margin="24,8,0,6"/>
+                            <RadioButton x:Name="BtnMenuMiPlan" Content="Mi Plan" Tag="💎" Style="{StaticResource MenuButtonStyle}" Checked="BtnMenuMiPlan_Checked"/>
+
+                            <Border Height="1" Margin="18,10,18,0" Opacity="0.28"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="Transparent" Offset="0"/><GradientStop Color="#9B9FC0" Offset="0.5"/><GradientStop Color="Transparent" Offset="1"/></LinearGradientBrush></Border.Background></Border>
+                            <TextBlock x:Name="LblMenuBienestar" Text="BIENESTAR" FontSize="9.5" FontWeight="Bold" Foreground="#8B91C8" Margin="24,8,0,6"/>
+                            <RadioButton x:Name="BtnMenuZonaCalma" Content="Zona de Calma" Tag="🧘" Style="{StaticResource MenuButtonStyle}" Checked="BtnMenuZonaCalma_Checked"/>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- LOGOUT -->
+                    <Button x:Name="BtnLogout" Grid.Row="2" Content="Salir" Click="BtnCerrar_Click"
+                            Style="{StaticResource StudentLogoutBtn}" Margin="12,8,12,20"/>
+                </Grid>
+            </Border>
+
+            <!-- =================== CONTENIDO PRINCIPAL =================== -->
+            <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="36,28,36,32">
+                <StackPanel>
+
+                    <!-- BANNER PAGO -->
+                    <Border x:Name="BannerPago" Visibility="Collapsed" CornerRadius="18" Padding="20" Margin="0,0,0,22">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                <GradientStop Color="#FFE0B2" Offset="0"/>
+                                <GradientStop Color="#FFCC80" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Border.Background>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="🔒" FontSize="34" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="⭐ Tu plan está pendiente de activación" FontSize="15" FontWeight="Bold" Foreground="#E65100"/>
+                                <TextBlock Text="Contacta al administrador para activar tu plan y desbloquear todos los juegos." FontSize="12" Foreground="#BF360C" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- BANNER EVENTO -->
+                    <Border x:Name="BannerEvento" Visibility="Collapsed" CornerRadius="18" Padding="20" Margin="0,0,0,22">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                <GradientStop Color="#7E2BF6" Offset="0"/>
+                                <GradientStop Color="#B843F1" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Border.Background>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="🌠" FontSize="34" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="¡Lluvia de Estrellas Activa!" FontSize="15" FontWeight="Bold" Foreground="White"/>
+                                <TextBlock x:Name="TxtBannerEvento" Text="¡Recibe el DOBLE de XP y Puntos en todas las actividades!" FontSize="12" Foreground="#E8DAEF" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- HEADER -->
+                    <StackPanel Orientation="Horizontal" Margin="2,0,0,6">
+                        <TextBlock x:Name="TxtHeaderIcon"  Text="🏠" FontSize="30" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="TxtHeaderTitle" Text="Inicio" FontSize="28" FontWeight="Black" Foreground="{DynamicResource MainTextBrush}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock x:Name="TxtSubtitulo" Text="¡Bienvenido a Lumina Kids!"
+                               FontSize="13" Foreground="{DynamicResource MainTextMutedBrush}" Margin="3,0,0,24"/>
+
+                    <!-- MASCOTA -->
+                    <Border x:Name="PanelMascotaGuia" Visibility="Collapsed" CornerRadius="22" Padding="22" Margin="0,0,0,26"
+                            Background="{DynamicResource StudentCardBgBrush}" BorderBrush="{DynamicResource StudentCardBorderBrush}" BorderThickness="1">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="TxtMascotaGuia" Text="🐉" FontSize="68" VerticalAlignment="Center" Margin="0,0,22,0"/>
+                            <Border Grid.Column="1" Background="#22FFFFFF" CornerRadius="18" Padding="20,16">
+                                <StackPanel>
+                                    <TextBlock x:Name="TxtMascotaSaludo" Text="¡Hola!" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource MainTextBrush}" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="TxtMascotaConsejo" Text="" FontSize="13" Foreground="{DynamicResource MainTextMutedBrush}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <!-- ====== PANEL INICIO ====== -->
+                    <StackPanel x:Name="PanelInicio" Style="{StaticResource FadeIn}">
+                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Margin="0,0,0,22">
+                            <WrapPanel x:Name="PanelAreasFiltro"/>
+                        </ScrollViewer>
+
+                        <!-- MISIONES -->
+                        <Border x:Name="PanelMisiones" Background="{DynamicResource StudentCardBgBrush}" BorderBrush="{DynamicResource StudentCardBorderBrush}" BorderThickness="1" CornerRadius="20" Margin="0,0,0,26">
+                            <StackPanel Margin="22">
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                                    <Border Width="36" Height="36" CornerRadius="10" Margin="0,0,12,0">
+                                        <Border.Background>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                <GradientStop Color="#FFE680" Offset="0"/>
+                                                <GradientStop Color="#F8B739" Offset="1"/>
+                                            </LinearGradientBrush>
+                                        </Border.Background>
+                                        <TextBlock Text="📜" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <TextBlock Text="Tus Misiones de Hoy" FontSize="19" FontWeight="Bold" Foreground="{DynamicResource MainTextBrush}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <ItemsControl x:Name="ListaMisiones">
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="#22FFFFFF" CornerRadius="14" Padding="16" Margin="0,0,14,0" BorderBrush="#44FFFFFF" BorderThickness="1">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Descripcion}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource MainTextBrush}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                        <ProgressBar Grid.Column="0" Height="9" Value="{Binding ProgresoPct, Mode=OneWay}" Maximum="100" Margin="0,0,10,0" Foreground="#27AE60" Background="#33000000" BorderThickness="0">
+                                                            <ProgressBar.Resources>
+                                                                <Style TargetType="ProgressBar">
+                                                                    <Setter Property="Template">
+                                                                        <Setter.Value>
+                                                                            <ControlTemplate TargetType="ProgressBar">
+                                                                                <Grid>
+                                                                                    <Border Background="{TemplateBinding Background}" CornerRadius="5"/>
+                                                                                    <Border CornerRadius="5" HorizontalAlignment="Left">
+                                                                                        <Border.Background>
+                                                                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                                                                <GradientStop Color="#27AE60" Offset="0"/>
+                                                                                                <GradientStop Color="#85C1E9" Offset="1"/>
+                                                                                            </LinearGradientBrush>
+                                                                                        </Border.Background>
+                                                                                        <Border.Width>
+                                                                                            <MultiBinding Converter="{StaticResource ProgressBarWidthConverter}">
+                                                                                                <Binding Path="Value" RelativeSource="{RelativeSource TemplatedParent}"/>
+                                                                                                <Binding Path="Maximum" RelativeSource="{RelativeSource TemplatedParent}"/>
+                                                                                                <Binding Path="ActualWidth" RelativeSource="{RelativeSource AncestorType=Grid}"/>
+                                                                                            </MultiBinding>
+                                                                                        </Border.Width>
+                                                                                    </Border>
+                                                                                </Grid>
+                                                                            </ControlTemplate>
+                                                                        </Setter.Value>
+                                                                    </Setter>
+                                                                </Style>
+                                                            </ProgressBar.Resources>
+                                                        </ProgressBar>
+                                                        <TextBlock Grid.Column="1" Text="{Binding ProgresoStr}" FontSize="11" FontWeight="Bold" Foreground="#FFE680" VerticalAlignment="Center"/>
+                                                    </Grid>
+                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+                                                        <TextBlock Text="Recompensa: " FontSize="11" Foreground="{DynamicResource MainTextMutedBrush}"/>
+                                                        <TextBlock Text="{Binding RecompensaStr}" FontSize="11" FontWeight="Bold" Foreground="#FFE680"/>
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
+                        <StackPanel x:Name="PanelMateriasCards" Visibility="Collapsed" Margin="0,0,0,22"/>
+
+                        <!-- PREMIUM GAME -->
+                        <Border x:Name="PanelPremiumGame" CornerRadius="20" Margin="0,0,0,22" Visibility="Collapsed">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#0B0C20" Offset="0"/>
+                                    <GradientStop Color="#1A1248" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <Grid Margin="22">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="🚀" FontSize="56" VerticalAlignment="Center" Margin="0,0,22,0"/>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="JUEGOS PREMIUM HTML5" FontSize="22" FontWeight="Black" Foreground="#66FCF1"/>
+                                    <TextBlock Text="Exclusivo Premium / Becado" FontSize="14" Foreground="#45A29E"/>
+                                    <TextBlock Text="¡Juega Laboratorio Cuántico y Constructor de Mundos! Gráficos web interactivos." FontSize="12" Foreground="#C5C6C7" TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                </StackPanel>
+                                <Button Grid.Column="2" Content="▶  JUGAR AHORA" Click="BtnPremiumGame_Click"
+                                        Background="#66FCF1" Foreground="#0B0C10" FontWeight="Bold" FontSize="15"
+                                        Padding="22,12" BorderThickness="0" Cursor="Hand" VerticalAlignment="Center">
+                                    <Button.Resources>
+                                        <Style TargetType="Border"><Setter Property="CornerRadius" Value="10"/></Style>
+                                    </Button.Resources>
+                                </Button>
+                            </Grid>
+                        </Border>
+
+                        <!-- RUTA DE AVENTURA -->
+                        <StackPanel x:Name="PanelRutaAventura" Margin="0,8,0,22" Visibility="Visible">
+                            <Grid Margin="0,0,0,16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="🗺️  Tu Camino de Aventura Diario" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource MainTextBrush}" VerticalAlignment="Center"/>
+                                <Border Grid.Column="1" CornerRadius="22" Padding="14,6">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                            <GradientStop Color="#FFD86E" Offset="0"/>
+                                            <GradientStop Color="#F8B739" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                    <TextBlock x:Name="TxtCaminoProgreso" Text="0 / 5" FontSize="13" FontWeight="Bold" Foreground="White"/>
+                                </Border>
+                            </Grid>
+
+                            <Grid Margin="0,0,0,22">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <ProgressBar x:Name="ProgresoCamino" Height="14" Minimum="0" Maximum="6" Value="0"
+                                             BorderThickness="0" Background="#33000000">
+                                    <ProgressBar.Resources>
+                                        <Style TargetType="ProgressBar">
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="ProgressBar">
+                                                        <Grid>
+                                                            <Border Background="{TemplateBinding Background}" CornerRadius="7"/>
+                                                            <Border x:Name="PART_Track" CornerRadius="7"/>
+                                                            <Border x:Name="PART_Indicator" HorizontalAlignment="Left" CornerRadius="7">
+                                                                <Border.Background>
+                                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                                        <GradientStop Color="#F8B739" Offset="0"/>
+                                                                        <GradientStop Color="#FF9F7A" Offset="0.6"/>
+                                                                        <GradientStop Color="#27AE60" Offset="1"/>
+                                                                    </LinearGradientBrush>
+                                                                </Border.Background>
+                                                            </Border>
+                                                        </Grid>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </Style>
+                                    </ProgressBar.Resources>
+                                </ProgressBar>
+                                <TextBlock x:Name="TxtCaminoPctMain" Grid.Row="1" Text="¡Completa las actividades del camino para avanzar!" FontSize="11" Foreground="{DynamicResource MainTextMutedBrush}" Margin="0,6,0,0"/>
+                            </Grid>
+
+                            <ItemsControl x:Name="ListaRutaAventura" HorizontalAlignment="Center">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><StackPanel Width="380"/></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Width="380">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="160"/>
+                                                <ColumnDefinition Width="60"/>
+                                                <ColumnDefinition Width="160"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.Column="1" Width="6" Background="{Binding LineaBrush}" HorizontalAlignment="Center" Margin="0,-15,0,-15" CornerRadius="3" Panel.ZIndex="0"/>
+                                            <Border Grid.Column="{Binding ColumnaActividad}" CornerRadius="40" Width="84" Height="84"
+                                                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                    Margin="0,20,0,20" Cursor="Hand" ToolTip="{Binding Nombre}" Panel.ZIndex="1"
+                                                    BorderBrush="White" BorderThickness="3">
+                                                <Border.Background>
+                                                    <SolidColorBrush Color="{Binding BgColorStr}"/>
+                                                </Border.Background>
+                                                <Button Click="BtnJugar_Click" Background="Transparent" BorderThickness="0" Cursor="Hand" IsEnabled="{Binding PuedeJugar}">
+                                                    <Button.Template>
+                                                        <ControlTemplate TargetType="Button">
+                                                            <Grid>
+                                                                <TextBlock Text="{Binding IconoRender}" FontSize="36" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                <Border Background="#88000000" CornerRadius="30" Visibility="{Binding LockVisibility}">
+                                                                    <TextBlock Text="🔒" FontSize="22" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                </Border>
+                                                            </Grid>
+                                                        </ControlTemplate>
+                                                    </Button.Template>
+                                                </Button>
+                                            </Border>
+                                            <StackPanel Grid.Column="{Binding ColumnaEtiqueta}" VerticalAlignment="Center" Margin="6,0" Panel.ZIndex="1">
+                                                <Border Background="#22FFFFFF" CornerRadius="14" Padding="12,9" BorderBrush="#44FFFFFF" BorderThickness="1">
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Nombre}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource MainTextBrush}" TextWrapping="Wrap" MaxWidth="130"/>
+                                                        <TextBlock Text="{Binding RecompensaStr}" FontSize="11" FontWeight="Bold" Foreground="#FFE680" Margin="0,4,0,0"/>
+                                                    </StackPanel>
+                                                </Border>
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <StackPanel x:Name="PanelHeaderJuegos" Orientation="Horizontal" Margin="0,0,0,16" Visibility="Collapsed">
+                            <TextBlock Text="🎮" FontSize="18" Margin="0,0,10,0"/>
+                            <TextBlock Text="Juegos Recomendados" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource MainTextBrush}"/>
+                        </StackPanel>
+
+                        <ItemsControl x:Name="ListaJuegos">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Width="230" Background="{DynamicResource StudentActivityCardBgBrush}" BorderBrush="{DynamicResource StudentCardBorderBrush}" BorderThickness="1" CornerRadius="20" Margin="0,0,20,22" Style="{StaticResource HoverLift}">
+                                        <Grid>
+                                            <Grid.RowDefinitions><RowDefinition Height="130"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                                            <Border Grid.Row="0" CornerRadius="20,20,0,0" Background="{Binding BgColor}">
+                                                <TextBlock Text="{Binding IconoRender}" FontSize="52" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <Border Grid.Row="0" CornerRadius="20,20,0,0" Background="#88000000" Visibility="{Binding LockVisibility}">
+                                                <TextBlock Text="🔒" FontSize="42" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <StackPanel Grid.Row="1" Margin="16,14,16,16">
+                                                <TextBlock Text="{Binding Nombre}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource MainTextBrush}" TextWrapping="Wrap" Margin="0,0,0,4"/>
+                                                <TextBlock Text="{Binding AreaNivel}" FontSize="11" Foreground="{DynamicResource MainTextMutedBrush}" Margin="0,0,0,10"/>
+                                                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                                    <TextBlock Text="⏱️" FontSize="11" Margin="0,0,4,0" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding TiempoStr}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource MainTextMutedBrush}" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="⭐" FontSize="11" Margin="0,0,4,0" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding PuntosStr}" FontSize="11" FontWeight="Bold" Foreground="#F8B739" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                                <Button Click="BtnJugar_Click" DataContext="{Binding}" Cursor="Hand" Height="40" IsEnabled="{Binding PuedeJugar}" ToolTip="{Binding JugarTooltip}">
+                                                    <Button.Template>
+                                                        <ControlTemplate TargetType="Button">
+                                                            <Border x:Name="bd" Background="{Binding BtnColor}" CornerRadius="12">
+                                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                                    <TextBlock Text="{Binding BtnIcon}" FontSize="11" Foreground="White" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                                                    <TextBlock Text="{Binding BtnText}" FontSize="13" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+                                                                </StackPanel>
+                                                            </Border>
+                                                            <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bd" Property="Opacity" Value="0.85"/></Trigger></ControlTemplate.Triggers>
+                                                        </ControlTemplate>
+                                                    </Button.Template>
+                                                </Button>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,16" x:Name="PanelHeaderTareas">
+                            <TextBlock Text="📚" FontSize="18" Margin="0,0,10,0"/>
+                            <TextBlock Text="Tareas y Prácticas" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource MainTextBrush}"/>
+                        </StackPanel>
+                        <ItemsControl x:Name="ListaTareas">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Width="230" Background="{DynamicResource StudentActivityCardBgBrush}" BorderBrush="{DynamicResource StudentCardBorderBrush}" BorderThickness="1" CornerRadius="20" Margin="0,0,20,22" Style="{StaticResource HoverLift}">
+                                        <Grid>
+                                            <Grid.RowDefinitions><RowDefinition Height="130"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                                            <Border Grid.Row="0" CornerRadius="20,20,0,0" Background="{Binding BgColor}">
+                                                <TextBlock Text="{Binding IconoRender}" FontSize="52" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <Border Grid.Row="0" CornerRadius="20,20,0,0" Background="#88000000" Visibility="{Binding LockVisibility}">
+                                                <TextBlock Text="🔒" FontSize="42" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <StackPanel Grid.Row="1" Margin="16,14,16,16">
+                                                <TextBlock Text="{Binding Nombre}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource MainTextBrush}" TextWrapping="Wrap" Margin="0,0,0,4"/>
+                                                <TextBlock Text="{Binding AreaNivel}" FontSize="11" Foreground="{DynamicResource MainTextMutedBrush}" Margin="0,0,0,10"/>
+                                                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                                    <TextBlock Text="⏱️" FontSize="11" Margin="0,0,4,0" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding TiempoStr}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource MainTextMutedBrush}" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="⭐" FontSize="11" Margin="0,0,4,0" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding PuntosStr}" FontSize="11" FontWeight="Bold" Foreground="#F8B739" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                                <Button Click="BtnJugar_Click" DataContext="{Binding}" Cursor="Hand" Height="40" IsEnabled="{Binding PuedeJugar}" ToolTip="{Binding JugarTooltip}">
+                                                    <Button.Template>
+                                                        <ControlTemplate TargetType="Button">
+                                                            <Border x:Name="bd" Background="{Binding BtnColor}" CornerRadius="12">
+                                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                                    <TextBlock Text="{Binding BtnIcon}" FontSize="11" Foreground="White" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                                                    <TextBlock Text="{Binding BtnText}" FontSize="13" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+                                                                </StackPanel>
+                                                            </Border>
+                                                            <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bd" Property="Opacity" Value="0.85"/></Trigger></ControlTemplate.Triggers>
+                                                        </ControlTemplate>
+                                                    </Button.Template>
+                                                </Button>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <!-- ====== PANEL LOGROS ====== -->
+                    <StackPanel x:Name="PanelLogros" Visibility="Collapsed" Style="{StaticResource FadeIn}">
+                        <Border Background="{DynamicResource StudentCardBgBrush}" BorderBrush="{DynamicResource StudentCardBorderBrush}" BorderThickness="1" CornerRadius="20" Padding="26" Margin="0,0,0,22">
+                            <StackPanel>
+                                <TextBlock Text="🏅 Logros Obtenidos" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource MainTextBrush}" Margin="0,0,0,16"/>
+                                <WrapPanel x:Name="PanelLogrosObtenidos"/>
+                                <TextBlock x:Name="TxtSinLogros" Text="Aún no has obtenido logros. ¡Completa actividades para desbloquearlos!" Foreground="{DynamicResource MainTextMutedBrush}" FontSize="13" Visibility="Collapsed" Margin="0,10"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Background="{DynamicResource StudentCardBgBrush}" BorderBrush="{DynamicResource StudentCardBorderBrush}" BorderThickness="1" CornerRadius="20" Padding="26">
+                            <StackPanel>
+                                <TextBlock Text="🔒 Logros por Desbloquear" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource MainTextBrush}" Margin="0,0,0,16"/>
+                                <WrapPanel x:Name="PanelLogrosPendientes"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- ====== PANEL REPORTES ====== -->
+                    <StackPanel x:Name="PanelReportes" Visibility="Collapsed" Style="{StaticResource FadeIn}">
+                        <Border Background="{DynamicResource StudentCardBgBrush}" BorderBrush="{DynamicResource StudentCardBorderBrush}" BorderThickness="1" CornerRadius="20" Padding="26" Margin="0,0,0,22">
+                            <StackPanel>
+                                <TextBlock Text="📊 XP por Área" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource MainTextBrush}" Margin="0,0,0,16"/>
+                                <ItemsControl x:Name="ListaXpAreas">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,9">
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="32"/><ColumnDefinition Width="140"/><ColumnDefinition Width="*"/><ColumnDefinition Width="64"/></Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" Text="{Binding Icono}" FontSize="20"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding Area}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource MainTextBrush}" VerticalAlignment="Center"/>
+                                                <ProgressBar Grid.Column="2" Height="12" Value="{Binding BarWidth}" Maximum="200" Foreground="{Binding BarColor}" Background="#33000000" BorderThickness="0" Margin="10,0">
+                                                    <ProgressBar.Resources>
+                                                        <Style TargetType="ProgressBar">
+                                                            <Setter Property="Template">
+                                                                <Setter.Value>
+                                                                    <ControlTemplate TargetType="ProgressBar">
+                                                                        <Grid>
+                                                                            <Border Background="{TemplateBinding Background}" CornerRadius="6"/>
+                                                                            <Border Background="{TemplateBinding Foreground}" CornerRadius="6" HorizontalAlignment="Left">
+                                                                                <Border.Width>
+                                                                                    <MultiBinding Converter="{StaticResource ProgressBarWidthConverter}">
+                                                                                        <Binding Path="Value" RelativeSource="{RelativeSource TemplatedParent}"/>
+                                                                                        <Binding Path="Maximum" RelativeSource="{RelativeSource TemplatedParent}"/>
+                                                                                        <Binding Path="ActualWidth" RelativeSource="{RelativeSource AncestorType=Grid}"/>
+                                                                                    </MultiBinding>
+                                                                                </Border.Width>
+                                                                            </Border>
+                                                                        </Grid>
+                                                                    </ControlTemplate>
+                                                                </Setter.Value>
+                                                            </Setter>
+                                                        </Style>
+                                                    </ProgressBar.Resources>
+                                                </ProgressBar>
+                                                <TextBlock Grid.Column="3" Text="{Binding XpStr}" FontSize="12" FontWeight="Bold" Foreground="#FFE680" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                        <Border Background="{DynamicResource StudentCardBgBrush}" BorderBrush="{DynamicResource StudentCardBorderBrush}" BorderThickness="1" CornerRadius="20" Padding="26">
+                            <StackPanel>
+                                <TextBlock Text="📜 Historial Reciente" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource MainTextBrush}" Margin="0,0,0,16"/>
+                                <ItemsControl x:Name="ListaHistorial">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{DynamicResource StudentInnerCardBgBrush}" CornerRadius="12" Padding="16" Margin="0,0,0,10" BorderBrush="{DynamicResource StudentInnerCardBorderBrush}" BorderThickness="1">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                    <TextBlock Grid.Column="0" Text="{Binding Icono}" FontSize="24" Margin="0,0,14,0" VerticalAlignment="Center"/>
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Nombre}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource MainTextBrush}"/>
+                                                        <TextBlock Text="{Binding FechaStr}" FontSize="11" Foreground="{DynamicResource MainTextMutedBrush}"/>
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right">
+                                                        <TextBlock Text="{Binding PuntosStr}" FontSize="13" FontWeight="Bold" Foreground="#FFE680" HorizontalAlignment="Right"/>
+                                                        <TextBlock Text="{Binding PuntajeStr}" FontSize="11" Foreground="#27AE60" HorizontalAlignment="Right"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock x:Name="TxtSinHistorial" Text="No hay actividades completadas aún." Foreground="{DynamicResource MainTextMutedBrush}" FontSize="13" Visibility="Collapsed" Margin="0,10"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- ====== ZONA DE CALMA ====== -->
+                    <StackPanel x:Name="PanelZonaCalma" Visibility="Collapsed" Style="{StaticResource FadeIn}">
+                        <Border CornerRadius="22" Padding="30" Margin="0,0,0,22" Background="{DynamicResource StudentCardBgBrush}" BorderBrush="{DynamicResource StudentCardBorderBrush}" BorderThickness="1">
+                            <StackPanel HorizontalAlignment="Center" Margin="0,18">
+                                <TextBlock Text="🧘 Respira Conmigo" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource MainTextBrush}" HorizontalAlignment="Center" Margin="0,0,0,5"/>
+                                <TextBlock Text="Sigue el círculo para relajarte." FontSize="14" Foreground="{DynamicResource MainTextMutedBrush}" HorizontalAlignment="Center" Margin="0,0,0,38"/>
+
+                                <Grid Width="220" Height="220">
+                                    <!-- Aros decorativos estáticos -->
+                                    <Ellipse Width="220" Height="220" Stroke="#55BAE1FF" StrokeThickness="2"/>
+                                    <Ellipse Width="160" Height="160" Stroke="#7785C1E9" StrokeThickness="2"/>
+                                    <!-- ESTE círculo SÍ es animado: es la guía de respiración (parte de la UX, no decorativo) -->
+                                    <Border x:Name="CirculoRespiracion" Width="80" Height="80" CornerRadius="100"
+                                            Background="#BAE1FF" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.85">
+                                        <Border.RenderTransform>
+                                            <ScaleTransform ScaleX="1" ScaleY="1" CenterX="40" CenterY="40"/>
+                                        </Border.RenderTransform>
+                                        <Border.Triggers>
+                                            <EventTrigger RoutedEvent="Loaded">
+                                                <BeginStoryboard>
+                                                    <Storyboard RepeatBehavior="Forever">
+                                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="1" To="2.2" Duration="0:0:4" AutoReverse="True"/>
+                                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="1" To="2.2" Duration="0:0:4" AutoReverse="True"/>
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </EventTrigger>
+                                        </Border.Triggers>
+                                    </Border>
+                                    <TextBlock Text="Inhala..." FontSize="18" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <TextBlock.Triggers>
+                                            <EventTrigger RoutedEvent="Loaded">
+                                                <BeginStoryboard>
+                                                    <Storyboard RepeatBehavior="Forever">
+                                                        <StringAnimationUsingKeyFrames Storyboard.TargetProperty="Text" Duration="0:0:8">
+                                                            <DiscreteStringKeyFrame Value="Inhala..." KeyTime="0:0:0"/>
+                                                            <DiscreteStringKeyFrame Value="Exhala..." KeyTime="0:0:4"/>
+                                                        </StringAnimationUsingKeyFrames>
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </EventTrigger>
+                                        </TextBlock.Triggers>
+                                    </TextBlock>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                        <Border Background="{DynamicResource StudentCardBgBrush}" BorderBrush="{DynamicResource StudentCardBorderBrush}" BorderThickness="1" CornerRadius="20" Padding="26">
+                            <StackPanel>
+                                <TextBlock Text="🎶 Música Relajante" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource MainTextBrush}" Margin="0,0,0,16"/>
+                                <WrapPanel HorizontalAlignment="Center">
+                                    <Button x:Name="BtnMusicaPiano" Tag="Piano" Click="BtnReproducirMusica_Click" Width="150" BorderThickness="0" Margin="0,0,15,15" Cursor="Hand" Background="Transparent">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border CornerRadius="16" Padding="16" Background="#33FFFFFF" BorderBrush="#55FFFFFF" BorderThickness="1">
+                                                    <StackPanel>
+                                                        <TextBlock Text="🎹" FontSize="32" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+                                                        <TextBlock Text="Piano Suave" FontSize="13" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Border>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                    <Button x:Name="BtnMusicaLluvia" Tag="Lluvia" Click="BtnReproducirMusica_Click" Width="150" BorderThickness="0" Margin="0,0,15,15" Cursor="Hand" Background="Transparent">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border CornerRadius="16" Padding="16" Background="#33FFFFFF" BorderBrush="#55FFFFFF" BorderThickness="1">
+                                                    <StackPanel>
+                                                        <TextBlock Text="🌧️" FontSize="32" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+                                                        <TextBlock Text="Lluvia Suave" FontSize="13" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Border>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                    <Button x:Name="BtnMusicaOlas" Tag="Olas" Click="BtnReproducirMusica_Click" Width="150" BorderThickness="0" Margin="0,0,15,15" Cursor="Hand" Background="Transparent">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border CornerRadius="16" Padding="16" Background="#33FFFFFF" BorderBrush="#55FFFFFF" BorderThickness="1">
+                                                    <StackPanel>
+                                                        <TextBlock Text="🌊" FontSize="32" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+                                                        <TextBlock Text="Olas del Mar" FontSize="13" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Border>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                </WrapPanel>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
+                                    <TextBlock Text="🔊" FontSize="18" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                    <Slider x:Name="SldVolumen" Width="160" Minimum="0" Maximum="1" Value="0.5" ValueChanged="SldVolumen_ValueChanged"/>
+                                    <Button x:Name="BtnDetenerMusica" Content="⏹ Detener" Click="BtnReproducirMusica_Click" Tag="Detener"
+                                            Margin="14,0,0,0" Padding="14,6" Background="#FF9F7A" Foreground="White" BorderThickness="0" FontWeight="Bold" Cursor="Hand"
+                                            Style="{StaticResource GoldButton}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- ====== MI PLAN ====== -->
+                    <StackPanel x:Name="PanelMiPlan" Visibility="Collapsed" Style="{StaticResource FadeIn}">
+                        <Border Background="{DynamicResource StudentCardBgBrush}" BorderBrush="{DynamicResource StudentCardBorderBrush}" BorderThickness="1" CornerRadius="20" Padding="26" Margin="0,0,0,22">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                    <TextBlock Text="💎 Mi Plan Actual: " FontSize="19" FontWeight="Bold" Foreground="{DynamicResource MainTextBrush}"/>
+                                    <TextBlock x:Name="TxtPlanActual" Text="Básico" FontSize="19" FontWeight="Black" Foreground="#FFE680"/>
+                                </StackPanel>
+                                <TextBlock x:Name="TxtPlanEstado" Text="" FontSize="13" Foreground="{DynamicResource MainTextMutedBrush}" Margin="0,0,0,5"/>
+                                <TextBlock Text="Selecciona un plan para solicitar un cambio. Tu administrador será notificado." FontSize="13" Foreground="{DynamicResource MainTextMutedBrush}" Margin="0,0,0,26"/>
+
+                                <UniformGrid Columns="4">
+                                    <Border x:Name="CardPlanBasico" CornerRadius="18" Padding="20" Margin="0,0,12,0" BorderBrush="{DynamicResource PlanCardBorderBasico}" BorderThickness="2" Background="{DynamicResource PlanCardBasicoBg}">
+                                        <StackPanel>
+                                            <TextBlock Text="🆓" FontSize="36" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+                                            <TextBlock Text="Plan Básico" FontSize="14" FontWeight="Bold" HorizontalAlignment="Center" Foreground="{DynamicResource PlanCardTextMain}"/>
+                                            <TextBlock Text="Gratis" FontSize="20" FontWeight="Black" HorizontalAlignment="Center" Foreground="#7FE5A5" Margin="0,4,0,14"/>
+                                            <TextBlock Text="✅ Actividades Principiante" FontSize="10" Foreground="{DynamicResource PlanCardTextMain}" Margin="0,2"/>
+                                            <TextBlock Text="✅ Zona de Calma" FontSize="10" Foreground="{DynamicResource PlanCardTextMain}" Margin="0,2"/>
+                                            <TextBlock Text="❌ Intermedias/Avanzadas" FontSize="10" Foreground="{DynamicResource PlanCardTextMuted}" Margin="0,2"/>
+                                            <TextBlock Text="❌ Bono de XP" FontSize="10" Foreground="{DynamicResource PlanCardTextMuted}" Margin="0,2"/>
+                                            <Button x:Name="BtnPlanBasico" Content="📩 Solicitar" Tag="Plan Basico (Gratis)" Click="BtnSolicitarPlan_Click" Margin="0,14,0,0" Padding="0,9" Background="#888" Foreground="White" BorderThickness="0" FontWeight="Bold" FontSize="12" Cursor="Hand">
+                                                <Button.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="10"/></Style></Button.Resources>
+                                            </Button>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border x:Name="CardPlanEstandar" CornerRadius="18" Padding="20" Margin="0,0,12,0" BorderBrush="{DynamicResource PlanCardBorderEstandar}" BorderThickness="2" Background="{DynamicResource PlanCardEstandarBg}">
+                                        <StackPanel>
+                                            <TextBlock Text="⭐" FontSize="36" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+                                            <TextBlock Text="Plan Estándar" FontSize="14" FontWeight="Bold" HorizontalAlignment="Center" Foreground="{DynamicResource PlanCardTextMain}"/>
+                                            <TextBlock Text="RD$500/mes" FontSize="20" FontWeight="Black" HorizontalAlignment="Center" Foreground="#85C1E9" Margin="0,4,0,14"/>
+                                            <TextBlock Text="✅ Principiante + Intermedio" FontSize="10" Foreground="{DynamicResource PlanCardTextMain}" Margin="0,2"/>
+                                            <TextBlock Text="✅ Zona de Calma" FontSize="10" Foreground="{DynamicResource PlanCardTextMain}" Margin="0,2"/>
+                                            <TextBlock Text="❌ Avanzadas" FontSize="10" Foreground="{DynamicResource PlanCardTextMuted}" Margin="0,2"/>
+                                            <TextBlock Text="❌ Bono de XP" FontSize="10" Foreground="{DynamicResource PlanCardTextMuted}" Margin="0,2"/>
+                                            <Button x:Name="BtnPlanEstandar" Content="📩 Solicitar" Tag="Plan Estandar (RD$500)" Click="BtnSolicitarPlan_Click" Margin="0,14,0,0" Padding="0,9" Background="#2980B9" Foreground="White" BorderThickness="0" FontWeight="Bold" FontSize="12" Cursor="Hand">
+                                                <Button.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="10"/></Style></Button.Resources>
+                                            </Button>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border x:Name="CardPlanPremium" CornerRadius="18" Padding="20" Margin="0,0,12,0" BorderBrush="{DynamicResource PlanCardBorderPremium}" BorderThickness="2" Background="{DynamicResource PlanCardPremiumBg}">
+                                        <StackPanel>
+                                            <TextBlock Text="💎" FontSize="36" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+                                            <TextBlock Text="Plan Premium" FontSize="14" FontWeight="Bold" HorizontalAlignment="Center" Foreground="{DynamicResource PlanCardTextMain}"/>
+                                            <TextBlock Text="RD$1,200/mes" FontSize="20" FontWeight="Black" HorizontalAlignment="Center" Foreground="#FFE680" Margin="0,4,0,14"/>
+                                            <TextBlock Text="✅ TODAS las Actividades" FontSize="10" Foreground="#7FE5A5" FontWeight="Bold" Margin="0,2"/>
+                                            <TextBlock Text="✅ Bono de XP (+50%)" FontSize="10" Foreground="#7FE5A5" FontWeight="Bold" Margin="0,2"/>
+                                            <TextBlock Text="✅ Insignia Premium 💎" FontSize="10" Foreground="#7FE5A5" FontWeight="Bold" Margin="0,2"/>
+                                            <TextBlock Text="✅ Acceso Prioritario" FontSize="10" Foreground="#7FE5A5" FontWeight="Bold" Margin="0,2"/>
+                                            <TextBlock Text="✅ Minijuegos Premium Exclusivos 🎮" FontSize="10" Foreground="#7FE5A5" FontWeight="Bold" Margin="0,2"/>
+                                            <TextBlock Text="✅ Multiplicador de Racha (x1.5) 🔥" FontSize="10" Foreground="#7FE5A5" FontWeight="Bold" Margin="0,2"/>
+                                            <TextBlock Text="✅ Descuentos en la Tienda (-20%) 🛍️" FontSize="10" Foreground="#7FE5A5" FontWeight="Bold" Margin="0,2"/>
+                                            <Button x:Name="BtnPlanPremium" Content="💎 Solicitar" Tag="Plan Premium (RD$1,200)" Click="BtnSolicitarPlan_Click" Margin="0,14,0,0" Padding="0,9" Background="#F8B739" Foreground="White" BorderThickness="0" FontWeight="Bold" FontSize="12" Cursor="Hand">
+                                                <Button.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="10"/></Style></Button.Resources>
+                                            </Button>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border x:Name="CardPlanBecado" CornerRadius="18" Padding="20" BorderBrush="{DynamicResource PlanCardBorderBecado}" BorderThickness="2" Background="{DynamicResource PlanCardBecadoBg}">
+                                        <StackPanel>
+                                            <TextBlock Text="🎓" FontSize="36" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+                                            <TextBlock Text="Plan Becado" FontSize="14" FontWeight="Bold" HorizontalAlignment="Center" Foreground="{DynamicResource PlanCardTextMain}"/>
+                                            <TextBlock Text="Gratis" FontSize="20" FontWeight="Black" HorizontalAlignment="Center" Foreground="#7FE5A5" Margin="0,4,0,14"/>
+                                            <TextBlock Text="✅ TODAS las Actividades" FontSize="10" Foreground="#7FE5A5" FontWeight="Bold" Margin="0,2"/>
+                                            <TextBlock Text="✅ Zona de Calma" FontSize="10" Foreground="{DynamicResource PlanCardTextMain}" Margin="0,2"/>
+                                            <TextBlock Text="❌ Bono de XP" FontSize="10" Foreground="{DynamicResource PlanCardTextMuted}" Margin="0,2"/>
+                                            <TextBlock Text="🎓 Requiere Aprobación" FontSize="10" Foreground="{DynamicResource MainTextMutedBrush}" Margin="0,2"/>
+                                            <Button x:Name="BtnPlanBecado" Content="🎓 Solicitar Beca" Tag="Plan Becado (Gratis)" Click="BtnSolicitarPlan_Click" Margin="0,14,0,0" Padding="0,9" Background="#27AE60" Foreground="White" BorderThickness="0" FontWeight="Bold" FontSize="12" Cursor="Hand">
+                                                <Button.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="10"/></Style></Button.Resources>
+                                            </Button>
+                                        </StackPanel>
+                                    </Border>
+                                </UniformGrid>
+
+                                <!-- Sección de Gestión de Pago -->
+                                <Border x:Name="SeccionGestionarPago" Background="#22FFFFFF" BorderBrush="#33FFFFFF" BorderThickness="1.5" CornerRadius="18" Padding="20" Margin="0,20,0,0">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="💳 Gestión de Pagos" FontSize="16" FontWeight="Bold" Foreground="White"/>
+                                            <TextBlock x:Name="TxtEstadoPagoGestion" Text="¿Tienes un pago pendiente? Completa tu suscripción de manera rápida y segura." FontSize="12.5" Foreground="#FFE680" Margin="0,4,0,0" TextWrapping="Wrap" MaxWidth="500" HorizontalAlignment="Left"/>
+                                        </StackPanel>
+                                        <Button Grid.Column="1" x:Name="BtnGestionarPago" Content="💳 Gestionar Pago" Click="BtnGestionarPago_Click" Padding="18,10" Background="#F8B739" Foreground="White" BorderThickness="0" FontWeight="Bold" FontSize="13" Cursor="Hand" VerticalAlignment="Center" Margin="10,0,0,0">
+                                            <Button.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="10"/></Style></Button.Resources>
+                                        </Button>
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- ListaRanking: requerido por el code-behind (line 1078). 
+                         Si quieres verlo visualmente, muévelo a un panel visible. -->
+                    <ItemsControl x:Name="ListaRanking" Visibility="Collapsed"/>
+
+                </StackPanel>
+            </ScrollViewer>
+            <Grid x:Name="PopupNotificacion" Grid.Column="1" Visibility="Collapsed">
+                <Border Background="#B3000000"/>
+                <Border Width="420" Height="280" Background="{DynamicResource StudentPopupBgBrush}" CornerRadius="24"
+                        HorizontalAlignment="Center" VerticalAlignment="Center" Padding="32">
+                    <StackPanel>
+                        <TextBlock Text="🎁  ¡Tienes un Regalo Sorpresa!" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource StudentPopupTextBrush}" HorizontalAlignment="Center" Margin="0,0,0,15"/>
+                        <TextBlock x:Name="TxtNotificacionMensaje" Text="Mensaje del profesor" FontSize="15" Foreground="{DynamicResource StudentPopupTextBrush}" TextWrapping="Wrap" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,0,0,20"/>
+                        <Border CornerRadius="14" Padding="18,10" HorizontalAlignment="Center" Margin="0,0,0,25">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#FFFBEC" Offset="0"/>
+                                    <GradientStop Color="#FFE6B0" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <TextBlock x:Name="TxtNotificacionPuntos" Text="+50 ⭐" FontSize="22" FontWeight="Black" Foreground="#F8B739"/>
+                        </Border>
+                        <Button Content="¡Genial, Gracias! 🎉" Click="BtnCerrarNotificacion_Click" Width="220" Height="42"
+                                Background="#27AE60" Foreground="White" BorderThickness="0" FontWeight="Bold" FontSize="14" Cursor="Hand">
+                            <Button.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="12"/></Style></Button.Resources>
+                        </Button>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+    </Grid>
+    </Grid>
+</Window>

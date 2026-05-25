@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Rompecabezas de Colores</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; font-family: 'Segoe UI', sans-serif; }
+  body {
+    background: linear-gradient(135deg, #FFF8E7 0%, #FFE5B4 100%);
+    color: #2C3E50;
+    display: flex; flex-direction: column;
+  }
+  #hud {
+    padding: 18px 30px;
+    display: flex; justify-content: space-between; align-items: center;
+    background: rgba(255,255,255,0.6); backdrop-filter: blur(10px);
+    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+  }
+  #titulo { font-size: 22px; font-weight: 800; color: #FF9F7A; }
+  .chip {
+    background: white; padding: 10px 20px; border-radius: 30px;
+    font-weight: 800; font-size: 16px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+  }
+  #zona { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px; flex-direction: column; gap: 25px; }
+  
+  /* MODO 1: GRADIENTE LINEAL */
+  #gradiente-zona {
+    width: min(90vw, 700px); height: 140px;
+    background: white; border-radius: 20px; padding: 15px;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.1);
+    display: flex; gap: 4px;
+  }
+  .slot-grad, .grad-piece {
+    flex: 1; height: 100%; border-radius: 8px;
+    transition: all 0.2s;
+  }
+  .slot-grad {
+    background: rgba(0,0,0,0.05);
+    border: 2px dashed rgba(0,0,0,0.15);
+    position: relative;
+  }
+  .slot-grad.over { border-color: #27AE60; transform: scale(1.05); }
+  .slot-grad.filled { border: none; }
+  .slot-grad .label { position: absolute; bottom: -25px; left: 50%; transform: translateX(-50%); font-size: 11px; color: #999; font-weight: 700; }
+  
+  #pool {
+    width: min(90vw, 700px); 
+    background: white; border-radius: 20px; padding: 18px;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.1);
+  }
+  #pool h3 { font-size: 13px; color: #999; font-weight: 800; letter-spacing: 1px; margin-bottom: 12px; }
+  #pool-grid {
+    display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;
+  }
+  .pool-piece {
+    width: 70px; height: 70px; border-radius: 12px;
+    cursor: grab; transition: all 0.15s;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    border: 3px solid white;
+  }
+  .pool-piece:hover { transform: translateY(-4px) scale(1.05); }
+  .pool-piece:active { cursor: grabbing; }
+  .pool-piece.used { opacity: 0.25; pointer-events: none; transform: scale(0.85); }
+  
+  #overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,0,0,0.85); backdrop-filter: blur(20px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 50; text-align: center; padding: 20px; color: white;
+  }
+  #overlay h1 { font-size: 52px; background: linear-gradient(135deg, #F4D03F, #FF9F7A, #85C1E9); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 18px; }
+  #overlay p { font-size: 19px; opacity: 0.85; max-width: 520px; margin-bottom: 25px; line-height: 1.5; }
+  #overlay button {
+    padding: 18px 50px; font-size: 22px; font-weight: 800;
+    background: linear-gradient(135deg, #F4D03F, #F8B739);
+    color: #2C3E50; border: none; border-radius: 50px; cursor: pointer;
+    box-shadow: 0 10px 30px rgba(244,208,63,0.4);
+  }
+  .pulse-good {
+    animation: pulseGood 0.5s ease;
+  }
+  @keyframes pulseGood {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.15); box-shadow: 0 0 25px rgba(39,174,96,0.7); }
+  }
+</style>
+</head>
+<body>
+<div id="hud">
+  <div id="titulo">Completa el gradiente: <span id="nombre-grad">Atardecer</span></div>
+  <div class="chip">🎨 Nivel <span id="nivel">1</span>/4</div>
+  <div class="chip">⭐ <span id="puntos">0</span></div>
+</div>
+<div id="zona">
+  <div id="gradiente-zona"></div>
+  <div id="pool">
+    <h3>PIEZAS DISPONIBLES (arrastra al hueco correcto)</h3>
+    <div id="pool-grid"></div>
+  </div>
+</div>
+<div id="overlay">
+  <h1>🎨 Rompecabezas de Colores</h1>
+  <p>Cada gradiente tiene <b>piezas faltantes</b>. Observa los colores y coloca cada pieza en su lugar correcto, respetando el orden de la transición de color.</p>
+  <button onclick="iniciar()">¡Empezar!</button>
+</div>
+
+<script>
+// Cada nivel: lista de colores ordenados que forman un gradiente.
+// Marcaremos 3-5 como "huecos" que el jugador debe rellenar.
+const NIVELES = [
+  { nombre: 'Atardecer', colores: ['#FFE5B4','#FFD89B','#FFB875','#FF9F7A','#FF7A5C','#E74C3C','#C0392B','#8B2C20'] },
+  { nombre: 'Océano', colores: ['#E0F7FA','#B2EBF2','#80DEEA','#4DD0E1','#26C6DA','#00BCD4','#0097A7','#006064'] },
+  { nombre: 'Bosque', colores: ['#F1F8E9','#DCEDC8','#AED581','#9CCC65','#7CB342','#558B2F','#33691E','#1B5E20'] },
+  { nombre: 'Arcoíris', colores: ['#FF3B30','#FF9500','#FFCC00','#34C759','#00C7BE','#007AFF','#AF52DE','#FF2D55'] },
+];
+
+let nivel = 0;
+let puntos = 0;
+let huecos = [];
+let resueltos = 0;
+
+function iniciar() {
+  document.getElementById('overlay').style.display = 'none';
+  nivel = 0; puntos = 0;
+  cargarNivel();
+}
+
+function cargarNivel() {
+  if (nivel >= NIVELES.length) return finalizar();
+  const N = NIVELES[nivel];
+  document.getElementById('nombre-grad').textContent = N.nombre;
+  document.getElementById('nivel').textContent = nivel + 1;
+  const numHuecos = 3 + nivel; // 3, 4, 5, 6
+  // Elegir posiciones aleatorias (no el primero ni último siempre)
+  const indices = [...Array(N.colores.length).keys()];
+  shuffle(indices);
+  huecos = indices.slice(0, numHuecos);
+  resueltos = 0;
+
+  // Construir gradiente
+  const grad = document.getElementById('gradiente-zona');
+  grad.innerHTML = '';
+  N.colores.forEach((c, i) => {
+    const div = document.createElement('div');
+    if (huecos.includes(i)) {
+      div.className = 'slot-grad';
+      div.dataset.idx = i;
+      div.dataset.color = c;
+      div.innerHTML = `<div class="label">${i+1}</div>`;
+      div.addEventListener('dragover', e => { e.preventDefault(); if (!div.classList.contains('filled')) div.classList.add('over'); });
+      div.addEventListener('dragleave', () => div.classList.remove('over'));
+      div.addEventListener('drop', e => {
+        e.preventDefault();
+        div.classList.remove('over');
+        if (div.classList.contains('filled')) return;
+        const draggedColor = e.dataTransfer.getData('color');
+        if (draggedColor === c) {
+          div.classList.add('filled');
+          div.style.background = c;
+          div.innerHTML = '';
+          if (window._draggedItem) window._draggedItem.classList.add('used');
+          resueltos++;
+          puntos += 10;
+          document.getElementById('puntos').textContent = puntos;
+          div.classList.add('pulse-good');
+          if (resueltos === huecos.length) {
+            // Reportar progreso y respuesta al host C#
+            if (window.chrome && window.chrome.webview) {
+              window.chrome.webview.postMessage(JSON.stringify({
+                tipo: 'respuesta',
+                correcto: true,
+                preguntaIdx: nivel,
+                total: NIVELES.length
+              }));
+            }
+            setTimeout(() => { nivel++; cargarNivel(); }, 900);
+          }
+        } else {
+          puntos = Math.max(0, puntos - 3);
+          document.getElementById('puntos').textContent = puntos;
+          div.animate([{transform:'translateX(0)'},{transform:'translateX(-8px)'},{transform:'translateX(8px)'},{transform:'translateX(0)'}], {duration:300});
+        }
+      });
+    } else {
+      div.className = 'grad-piece';
+      div.style.background = c;
+    }
+    grad.appendChild(div);
+  });
+
+  // Piezas en pool (en orden aleatorio)
+  const poolColores = huecos.map(i => N.colores[i]);
+  shuffle(poolColores);
+  const pool = document.getElementById('pool-grid');
+  pool.innerHTML = '';
+  poolColores.forEach(c => {
+    const piece = document.createElement('div');
+    piece.className = 'pool-piece';
+    piece.style.background = c;
+    piece.draggable = true;
+    piece.addEventListener('dragstart', e => {
+      e.dataTransfer.setData('color', c);
+      window._draggedItem = piece;
+    });
+    pool.appendChild(piece);
+  });
+}
+
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } }
+
+function finalizar() {
+  const maxPosible = (3+4+5+6) * 10; // 180
+  const score = Math.min(100, Math.round((puntos / maxPosible) * 100));
+  const overlay = document.getElementById('overlay');
+  overlay.innerHTML = `
+    <h1>🎨 ¡Maestro del color!</h1>
+    <p>Has reconstruido <b>4 gradientes</b>: atardecer, océano, bosque y arcoíris.</p>
+    <p style="font-size:28px;color:#F4D03F;">Puntaje: <b>${score}</b>/100</p>
+  `;
+  overlay.style.display = 'flex';
+  setTimeout(() => {
+    if (window.chrome && window.chrome.webview) {
+      window.chrome.webview.postMessage(JSON.stringify({ score }));
+    }
+  }, 2500);
+}
+</script>
+</body>
+</html>

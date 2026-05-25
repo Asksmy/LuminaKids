@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Atrapa el Número Correcto</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; font-family: 'Segoe UI', sans-serif; }
+  body {
+    background: linear-gradient(180deg, #1a1a4e 0%, #2C3E50 100%);
+    color: white;
+    position: relative;
+  }
+  #hud {
+    position: absolute; top: 20px; left: 0; right: 0;
+    display: flex; justify-content: space-around; align-items: center;
+    z-index: 5;
+  }
+  .chip {
+    background: rgba(0,0,0,0.4); padding: 10px 22px; border-radius: 30px;
+    backdrop-filter: blur(10px);
+    border: 2px solid rgba(244, 208, 63, 0.3);
+    font-weight: 800; font-size: 16px;
+  }
+  #pregunta {
+    position: absolute; top: 90px; left: 50%; transform: translateX(-50%);
+    background: linear-gradient(135deg, #F4D03F, #F8B739);
+    color: #2C3E50;
+    padding: 18px 40px; border-radius: 50px;
+    font-size: 32px; font-weight: 800;
+    box-shadow: 0 10px 30px rgba(244,208,63,0.4);
+    z-index: 5;
+  }
+  .num-falling {
+    position: absolute; 
+    width: 70px; height: 70px; border-radius: 50%;
+    background: radial-gradient(circle, #FF9F7A, #FF6B5C);
+    color: white;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 30px; font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.4);
+    border: 3px solid rgba(255,255,255,0.3);
+    transition: transform 0.1s;
+  }
+  .num-falling:hover { transform: scale(1.15); }
+  .num-falling.correct { background: radial-gradient(circle, #F4D03F, #F8B739); color: #2C3E50; }
+  .pop {
+    position: absolute; pointer-events: none;
+    font-size: 26px; font-weight: 800;
+    animation: popUp 1s ease-out forwards;
+  }
+  @keyframes popUp { 0% { transform: translateY(0) scale(0.5); opacity:0; } 30% { opacity:1; transform: translateY(-30px) scale(1.3); } 100% { transform: translateY(-80px) scale(1); opacity:0; } }
+  #overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,0,0,0.85); backdrop-filter: blur(20px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 50; text-align: center; padding: 20px;
+  }
+  #overlay h1 { font-size: 52px; background: linear-gradient(135deg, #F4D03F, #FF9F7A); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 18px; }
+  #overlay p { font-size: 19px; opacity: 0.85; max-width: 520px; margin-bottom: 25px; line-height: 1.5; }
+  #overlay button {
+    padding: 18px 50px; font-size: 22px; font-weight: 800;
+    background: linear-gradient(135deg, #F4D03F, #F8B739);
+    color: #2C3E50; border: none; border-radius: 50px; cursor: pointer;
+    box-shadow: 0 10px 30px rgba(244,208,63,0.4);
+  }
+</style>
+</head>
+<body>
+<div id="hud">
+  <div class="chip">🔢 Pregunta <span id="num-q">1</span>/10</div>
+  <div class="chip">✓ Aciertos: <span id="aciertos">0</span></div>
+  <div class="chip">⭐ <span id="puntos">0</span></div>
+</div>
+<div id="pregunta">¿Cuál es 5 + 3?</div>
+<div id="overlay">
+  <h1>🔢 Atrapa el Número</h1>
+  <p>Aparecerán <b>números cayendo</b>. Haz click sobre <b>el número que responde la pregunta</b> matemática mostrada arriba. ¡Cuidado, hay distractores!</p>
+  <button onclick="iniciar()">¡Comenzar!</button>
+</div>
+
+<script>
+let activo = false;
+let pregunta = 0;
+const TOTAL = 10;
+let respuesta = 0;
+let aciertos = 0;
+let puntos = 0;
+let spawnInt, animInt;
+let numerosEnPantalla = [];
+
+function generarPregunta() {
+  const tipo = Math.floor(Math.random()*3);
+  let a, b, op, r, txt;
+  if (tipo === 0) { // suma
+    a = 1+Math.floor(Math.random()*15);
+    b = 1+Math.floor(Math.random()*15);
+    op = '+'; r = a+b;
+  } else if (tipo === 1) { // resta
+    a = 5+Math.floor(Math.random()*15);
+    b = 1+Math.floor(Math.random()*5);
+    op = '-'; r = a-b;
+  } else { // multiplicación pequeña
+    a = 1+Math.floor(Math.random()*9);
+    b = 1+Math.floor(Math.random()*9);
+    op = '×'; r = a*b;
+  }
+  txt = `¿Cuál es ${a} ${op} ${b}?`;
+  return { txt, r };
+}
+
+function siguientePregunta() {
+  if (pregunta >= TOTAL) return finalizar();
+  pregunta++;
+  document.getElementById('num-q').textContent = pregunta;
+  const Q = generarPregunta();
+  respuesta = Q.r;
+  document.getElementById('pregunta').textContent = Q.txt;
+  // Limpiar pantalla
+  numerosEnPantalla.forEach(n => n.el.remove());
+  numerosEnPantalla = [];
+}
+
+function spawnNumero() {
+  if (!activo) return;
+  const esCorrecto = Math.random() < 0.3;
+  const valor = esCorrecto ? respuesta : (respuesta + (Math.floor(Math.random()*9)+1) * (Math.random() < 0.5 ? 1 : -1));
+  if (!esCorrecto && valor === respuesta) return spawnNumero();
+  const el = document.createElement('div');
+  el.className = 'num-falling';
+  el.textContent = valor;
+  const x = 40 + Math.random() * (window.innerWidth - 110);
+  el.style.left = x + 'px';
+  el.style.top = '-80px';
+  const speed = 1.5 + Math.random() * 1;
+  el.addEventListener('click', e => {
+    e.stopPropagation();
+    if (valor === respuesta) {
+      aciertos++; puntos += 10;
+      mostrarPop(x, parseFloat(el.style.top), '✓ +10', '#27AE60');
+      document.getElementById('aciertos').textContent = aciertos;
+      document.getElementById('puntos').textContent = puntos;
+      siguientePregunta();
+    } else {
+      puntos = Math.max(0, puntos - 3);
+      mostrarPop(x, parseFloat(el.style.top), '✗ -3', '#E74C3C');
+      document.getElementById('puntos').textContent = puntos;
+      el.remove();
+    }
+  });
+  document.body.appendChild(el);
+  numerosEnPantalla.push({ el, y: -80, speed });
+}
+
+function mostrarPop(x, y, texto, color) {
+  const p = document.createElement('div');
+  p.className = 'pop';
+  p.textContent = texto;
+  p.style.color = color;
+  p.style.left = x + 'px';
+  p.style.top = y + 'px';
+  document.body.appendChild(p);
+  setTimeout(() => p.remove(), 1000);
+}
+
+function animar() {
+  if (!activo) return;
+  numerosEnPantalla.forEach((n, i) => {
+    n.y += n.speed;
+    n.el.style.top = n.y + 'px';
+    if (n.y > window.innerHeight) {
+      n.el.remove();
+      numerosEnPantalla.splice(i, 1);
+    }
+  });
+}
+
+function iniciar() {
+  document.getElementById('overlay').style.display = 'none';
+  activo = true; pregunta = 0; aciertos = 0; puntos = 0;
+  siguientePregunta();
+  spawnInt = setInterval(spawnNumero, 900);
+  animInt = setInterval(animar, 30);
+}
+
+function finalizar() {
+  activo = false;
+  clearInterval(spawnInt);
+  clearInterval(animInt);
+  numerosEnPantalla.forEach(n => n.el.remove());
+  numerosEnPantalla = [];
+  document.getElementById('pregunta').style.display = 'none';
+  const score = Math.min(100, Math.round((aciertos / TOTAL) * 100));
+  const overlay = document.getElementById('overlay');
+  overlay.innerHTML = `
+    <h1>🔢 ¡Termiste!</h1>
+    <p>Aciertos: <b>${aciertos}/${TOTAL}</b><br>Puntos: <b>${puntos}</b></p>
+    <p style="font-size:28px;color:#F4D03F;">Puntaje: <b>${score}</b>/100</p>
+  `;
+  overlay.style.display = 'flex';
+  setTimeout(() => {
+    if (window.chrome && window.chrome.webview) {
+      window.chrome.webview.postMessage(JSON.stringify({ score }));
+    }
+  }, 2500);
+}
+</script>
+</body>
+</html>

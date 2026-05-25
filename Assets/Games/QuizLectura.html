@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>El Libro Mágico</title>
+<style>
+  :root {
+    --dorado:#F4D03F; --ambar:#F8B739; --coral:#FF9F7A; --celeste:#85C1E9;
+    --exito:#27AE60; --error:#E74C3C; --tinta:#3D2817; --papel:#FAF5EB; --bg:#2C1810;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; }
+  body {
+    background: radial-gradient(ellipse at top, #4a2c18, var(--bg));
+    font-family: 'Georgia', 'Segoe UI', serif;
+    min-height:100vh; display:flex; flex-direction:column;
+    overflow-x:hidden; color:white;
+  }
+  #ui {
+    padding:14px 22px; display:flex; justify-content:space-between; align-items:center;
+    background:rgba(0,0,0,0.4); backdrop-filter:blur(8px);
+    border-bottom:2px solid rgba(244,208,63,0.3);
+    font-family: 'Segoe UI', sans-serif;
+  }
+  .stat { font-size:17px; font-weight:600; opacity:0.9; }
+  .stat b { color:var(--dorado); font-size:22px; margin-left:6px; }
+  #hud-progress { flex:1; max-width:260px; margin:0 16px; height:10px; background:rgba(255,255,255,0.1); border-radius:5px; overflow:hidden; }
+  #hud-progress > div { height:100%; background:linear-gradient(90deg, var(--dorado), var(--ambar)); border-radius:5px; transition:width 0.5s; width:0%; }
+
+  #stage {
+    flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:20px 16px; gap:14px;
+  }
+
+  /* El libro */
+  .book {
+    background: linear-gradient(135deg, var(--papel) 0%, #f5ead4 100%);
+    color: var(--tinta);
+    border-radius: 6px 26px 26px 6px;
+    box-shadow:
+      -8px 0 0 #6b4423,
+      -10px 0 0 #3a2410,
+      0 30px 60px rgba(0,0,0,0.5),
+      inset 14px 0 30px rgba(0,0,0,0.08);
+    padding: 32px 36px 32px 50px;
+    max-width: 640px; width: 100%;
+    position:relative;
+    animation: book-open 0.6s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  @keyframes book-open { from { transform:rotateY(-30deg) scale(0.9); opacity:0; } to { transform:rotateY(0) scale(1); opacity:1; } }
+
+  .book.flash-correct { animation: glow-good 0.7s; }
+  .book.flash-wrong { animation: shake 0.4s; }
+  @keyframes glow-good { 50% { box-shadow: -8px 0 0 #6b4423, -10px 0 0 #3a2410, 0 0 0 6px var(--exito), 0 30px 60px rgba(0,0,0,0.5); } }
+  @keyframes shake { 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+
+  .capitulo { font-size:13px; color:#a07e4a; text-transform:uppercase; letter-spacing:2px; margin-bottom:8px; font-weight:bold; }
+  .pregunta {
+    font-size:24px; font-weight:bold; line-height:1.35;
+    margin-bottom:8px;
+  }
+  .pasaje {
+    font-style:italic; color:#5a4632; background:rgba(244,208,63,0.15);
+    border-left:4px solid var(--dorado); padding:14px 16px; border-radius:4px;
+    margin:12px 0 18px; font-size:18px; line-height:1.5;
+  }
+  .opciones { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px; font-family:'Segoe UI', sans-serif; }
+  .opt {
+    padding:14px 18px; font-size:18px; font-weight:600;
+    background: rgba(244,208,63,0.12);
+    color:var(--tinta);
+    border:2px solid #d9c8a3;
+    border-radius:10px; cursor:pointer; transition:all 0.15s;
+    text-align:left; min-height:54px;
+  }
+  .opt:hover { background:rgba(244,208,63,0.25); border-color:var(--ambar); transform:translateY(-2px); }
+  .opt.disabled { pointer-events:none; opacity:0.65; }
+  .opt.correct { background:#d4f4d4; border-color:var(--exito); color:#1c5e1c; animation: pop 0.35s; }
+  .opt.wrong   { background:#fcd4d4; border-color:var(--error); color:#7a1c1c; animation: shake 0.35s; }
+  @keyframes pop { 50% { transform:scale(1.06); } }
+
+  #fb { font-size:16px; font-weight:600; min-height:22px; margin-top:14px; font-family:'Segoe UI',sans-serif; }
+  #fb.ok  { color:var(--exito); }
+  #fb.err { color:var(--error); }
+
+  .reward {
+    position:fixed; pointer-events:none; font-size:28px; font-weight:bold;
+    color:var(--dorado); text-shadow:0 2px 8px rgba(0,0,0,0.6);
+    animation: fly-up 1s forwards; font-family:'Segoe UI',sans-serif;
+  }
+  @keyframes fly-up { 0% { transform:translateY(0); opacity:1; } 100% { transform:translateY(-100px) scale(1.4); opacity:0; } }
+
+  /* Hojas flotando */
+  .leaf { position:fixed; pointer-events:none; opacity:0.3; animation: fall 12s linear infinite; }
+  @keyframes fall { from { transform:translateY(-20px) rotate(0); } to { transform:translateY(110vh) rotate(360deg); } }
+
+  #overlay {
+    position:fixed; inset:0; background:rgba(0,0,0,0.9); display:none;
+    flex-direction:column; align-items:center; justify-content:center;
+    z-index:100; padding:20px; text-align:center; font-family:'Segoe UI', sans-serif;
+  }
+  #overlay.show { display:flex; animation: fadeIn 0.4s; }
+  @keyframes fadeIn { from {opacity:0;} to {opacity:1;} }
+  #overlay h1 { font-size:48px; color:var(--dorado); margin-bottom:8px; }
+  #overlay .medal { font-size:80px; margin:10px 0; animation: bounce 1s; }
+  @keyframes bounce { 0%,100% {transform:scale(1);} 50% {transform:scale(1.15);} }
+  #overlay .summary { font-size:20px; margin:12px 0; line-height:1.6; color:#eee; }
+  #overlay .pct { font-size:64px; font-weight:bold; color:var(--coral); }
+  #btnEnd {
+    margin-top:24px; padding:16px 48px; font-size:20px; font-weight:bold;
+    background:linear-gradient(135deg, var(--dorado), var(--coral));
+    color:white; border:none; border-radius:24px; cursor:pointer;
+    box-shadow: 0 8px 24px rgba(244,208,63,0.5);
+    transition: transform 0.15s;
+  }
+  #btnEnd:hover { transform:scale(1.05); }
+
+  @media (max-width: 520px) {
+    .pregunta { font-size:20px; }
+    .pasaje { font-size:16px; }
+    .opt { font-size:15px; padding:11px 12px; }
+    .opciones { grid-template-columns: 1fr; }
+    .book { padding:24px 22px 24px 36px; }
+  }
+</style>
+</head>
+<body>
+<div id="ui">
+  <div class="stat">📖<b id="score">0</b></div>
+  <div id="hud-progress"><div id="hud-fill"></div></div>
+  <div class="stat">🔥<b id="streak">0</b></div>
+</div>
+
+<div id="stage">
+  <div class="book" id="book">
+    <div class="capitulo" id="cap">Capítulo 1</div>
+    <div class="pregunta" id="q">Cargando...</div>
+    <div class="pasaje" id="pasaje" style="display:none"></div>
+    <div class="opciones" id="opts"></div>
+    <div id="fb"></div>
+  </div>
+</div>
+
+<div id="overlay">
+  <div class="medal" id="medal">🏆</div>
+  <h1 id="title">¡Libro Completado!</h1>
+  <div class="pct" id="finalPct">0%</div>
+  <div class="summary" id="summary"></div>
+  <button id="btnEnd" onclick="finish()">Continuar ✓</button>
+</div>
+
+<script>
+'use strict';
+
+const params = new URLSearchParams(location.search);
+const MODO = (params.get('modo') || 'comprension').toLowerCase();
+const NIVEL = (params.get('nivel') || '1').toLowerCase();
+let TOTAL = 5;
+if (NIVEL.includes('medio') || NIVEL === '2') TOTAL = 6;
+if (NIVEL.includes('dif') || NIVEL === '3') TOTAL = 7;
+
+let idx = 0, aciertos = 0, streak = 0, best = 0, scoreUI = 0;
+const vistas = new Set();
+
+// Hojas flotando
+(function leaves() {
+  const E = ['🍂','🍁','📜','✨'];
+  for (let i = 0; i < 8; i++) {
+    const l = document.createElement('div');
+    l.className = 'leaf';
+    l.textContent = E[i % 4];
+    l.style.fontSize = (18 + Math.random()*22) + 'px';
+    l.style.left = Math.random()*100 + '%';
+    l.style.animationDelay = (Math.random()*12) + 's';
+    document.body.appendChild(l);
+  }
+})();
+
+function rnd(a,b){return Math.floor(Math.random()*(b-a+1))+a;}
+function pick(a){return a[Math.floor(Math.random()*a.length)];}
+function shuf(a){return [...a].sort(()=>Math.random()-0.5);}
+
+// ====== BANCOS DE PREGUNTAS ======
+const BANCOS = {
+  vocales: [
+    { q: '¿Cuántas vocales tiene la palabra "ELEFANTE"?', a:'4', w:['3','5','2'], pasaje:'E-L-E-F-A-N-T-E' },
+    { q: '¿Cuántas vocales tiene "MARIPOSA"?', a:'4', w:['3','5','2'], pasaje:'M-A-R-I-P-O-S-A' },
+    { q: 'Las vocales son:', a:'A E I O U', w:['A B C D E','A I O U','I O U Y'] },
+    { q: '¿Qué vocal empieza la palabra "OSO"?', a:'O', w:['A','E','U'] },
+    { q: '¿Qué vocal empieza "ESCUELA"?', a:'E', w:['A','I','O'] },
+    { q: '¿Cuántas vocales diferentes hay en "ABEJA"?', a:'2', w:['3','4','1'], pasaje:'A-B-E-J-A → A y E' },
+    { q: '¿Qué vocal falta en "M_RIPOSA"?', a:'A', w:['E','I','O'], pasaje:'M_RIPOSA' },
+    { q: '¿Qué vocal falta en "P_LOTA"?', a:'E', w:['A','I','U'], pasaje:'P_LOTA' },
+  ],
+  completa: [
+    { q: 'Completa: "El perro ___ en el parque"', a:'corre', w:['cocinó','vuela','lee'], pasaje:'¿Qué hacen los perros en el parque?' },
+    { q: 'Completa: "El sol es muy ___"', a:'brillante', w:['frío','suave','oscuro'] },
+    { q: 'Completa: "Los pájaros ___ en el cielo"', a:'vuelan', w:['nadan','duermen','cantan'], pasaje:'Pájaros en movimiento por el aire' },
+    { q: 'Completa: "Tomamos ___ en el desayuno"', a:'leche', w:['piedras','arena','hierba'] },
+    { q: 'Completa: "El pez vive en el ___"', a:'agua', w:['árbol','fuego','aire'] },
+    { q: 'Completa: "Por la noche vemos la ___"', a:'luna', w:['sol','flor','silla'] },
+    { q: 'Completa: "El maestro enseña en la ___"', a:'escuela', w:['cocina','playa','jungla'] },
+  ],
+  sinonimos: [
+    { q: 'Un sinónimo de "feliz" es:', a:'alegre', w:['triste','enojado','aburrido'] },
+    { q: 'Un sinónimo de "rápido" es:', a:'veloz', w:['lento','grande','pequeño'] },
+    { q: 'El antónimo de "frío" es:', a:'caliente', w:['fresco','helado','tibio'], pasaje:'Antónimo = significa lo contrario' },
+    { q: 'El antónimo de "grande" es:', a:'pequeño', w:['enorme','mediano','alto'] },
+    { q: 'Sinónimo de "bonito":', a:'hermoso', w:['feo','simple','ordinario'] },
+    { q: 'Antónimo de "alto":', a:'bajo', w:['largo','ancho','tonto'] },
+    { q: 'Sinónimo de "comenzar":', a:'iniciar', w:['terminar','parar','romper'] },
+    { q: 'Antónimo de "abrir":', a:'cerrar', w:['mover','poner','tomar'] },
+    { q: 'Sinónimo de "casa":', a:'hogar', w:['calle','plaza','tienda'] },
+  ],
+  comprension: [
+    { q: '¿Quién protagoniza la historia?', a:'María', w:['El gato','El árbol','El sol'], pasaje:'María era una niña curiosa que cada mañana caminaba al bosque para descubrir nuevas plantas. Su mejor amigo era un gato gris que la seguía siempre.' },
+    { q: '¿De qué color era el gato?', a:'gris', w:['negro','blanco','marrón'], pasaje:'María era una niña curiosa que cada mañana caminaba al bosque para descubrir nuevas plantas. Su mejor amigo era un gato gris que la seguía siempre.' },
+    { q: '¿Qué hacía María en el bosque?', a:'descubrir plantas', w:['jugar fútbol','dormir','cantar'], pasaje:'María era una niña curiosa que cada mañana caminaba al bosque para descubrir nuevas plantas.' },
+    { q: 'En "Pedro corrió rápido porque llovía". ¿Por qué corrió Pedro?', a:'porque llovía', w:['tenía hambre','estaba triste','era tarde'], pasaje:'Pedro corrió rápido porque llovía.' },
+    { q: 'En el cuento, ¿qué encontró Ana?', a:'una llave dorada', w:['un libro azul','una pluma roja','una piedra'], pasaje:'Ana caminaba por el jardín cuando vio brillar algo entre las flores. Era una llave dorada que parecía mágica.' },
+    { q: '¿Dónde encontró Ana la llave?', a:'en el jardín', w:['en la cocina','en su cama','en la escuela'], pasaje:'Ana caminaba por el jardín cuando vio brillar algo entre las flores. Era una llave dorada que parecía mágica.' },
+    { q: 'En "El conejo saltó porque oyó un ruido". ¿Qué hizo el conejo?', a:'saltó', w:['durmió','comió','voló'], pasaje:'El conejo saltó porque oyó un ruido.' },
+  ],
+  gramatica: [
+    { q: 'En "El gato come pescado", ¿cuál es el sujeto?', a:'El gato', w:['come','pescado','El'], pasaje:'Sujeto = quién realiza la acción' },
+    { q: 'En "María corre rápido", ¿cuál es el verbo?', a:'corre', w:['María','rápido','rápida'], pasaje:'Verbo = la acción' },
+    { q: 'En "La casa grande", ¿cuál es el adjetivo?', a:'grande', w:['La','casa','es'], pasaje:'Adjetivo = describe al sustantivo' },
+    { q: '¿Qué tipo de palabra es "rápidamente"?', a:'Adverbio', w:['Verbo','Sustantivo','Adjetivo'], pasaje:'Modifica al verbo' },
+    { q: 'El plural de "lápiz" es:', a:'lápices', w:['lápizs','lápices','lapis'] },
+    { q: 'En "Los niños juegan en el parque", ¿cuál es el predicado?', a:'juegan en el parque', w:['Los niños','en el parque','juegan'] },
+    { q: '¿Qué signo va al final de una pregunta?', a:'?', w:['!','.', ','] },
+    { q: 'El plural de "lápiz":', a:'lápices', w:['lápizes','lapises','lapis'] },
+  ],
+  vocabulario: [
+    { q: '¿Qué significa "efímero"?', a:'Que dura poco', w:['Muy grande','Muy rápido','Muy fuerte'] },
+    { q: '¿Qué significa "benevolente"?', a:'Bondadoso', w:['Malvado','Triste','Cansado'] },
+    { q: 'Sinónimo de "hermoso":', a:'bello', w:['feo','oscuro','viejo'] },
+    { q: '¿Qué significa "perspicaz"?', a:'Astuto e inteligente', w:['Lento','Distraído','Débil'] },
+    { q: 'Antónimo de "abundante":', a:'escaso', w:['grande','dulce','nuevo'] },
+    { q: '¿Qué es una "fábula"?', a:'Cuento con moraleja', w:['Un poema','Una canción','Un dibujo'] },
+    { q: '¿Qué significa "opaco"?', a:'No deja pasar la luz', w:['Brillante','Transparente','Suave'] },
+    { q: '¿Qué significa "robusto"?', a:'Fuerte y firme', w:['Débil','Suave','Frágil'] },
+    { q: 'Antónimo de "valiente":', a:'cobarde', w:['fuerte','alto','rápido'] },
+  ],
+  memorama_letras: [
+    { q: '¿Qué letra está repetida en "MAMÁ"?', a:'M', w:['A','P','R'] },
+    { q: '¿Qué letra está repetida en "PAPÁ"?', a:'P', w:['A','M','R'] },
+    { q: '¿Cuál es la primera letra del alfabeto?', a:'A', w:['B','C','Z'] },
+    { q: '¿Cuál es la última letra del alfabeto?', a:'Z', w:['Y','X','W'] },
+    { q: 'La letra que sigue a la M es:', a:'N', w:['L','O','P'] },
+    { q: 'La letra que viene antes de la D:', a:'C', w:['E','B','F'] },
+    { q: '¿Con qué letra empieza "TIGRE"?', a:'T', w:['L','I','G'] },
+    { q: '¿Con qué letra empieza "ELEFANTE"?', a:'E', w:['A','L','F'] },
+  ],
+};
+
+function escogerBanco() {
+  if (MODO.includes('vocal')) return BANCOS.vocales;
+  if (MODO.includes('completa')) return BANCOS.completa;
+  if (MODO.includes('sinonimo') || MODO.includes('antonimo')) return BANCOS.sinonimos;
+  if (MODO.includes('compren') || MODO.includes('lectura')) return BANCOS.comprension;
+  if (MODO.includes('gram')) return BANCOS.gramatica;
+  if (MODO.includes('vocab')) return BANCOS.vocabulario;
+  if (MODO.includes('memorama') || MODO.includes('letras')) return BANCOS.memorama_letras;
+  return BANCOS.comprension;
+}
+
+let banco = escogerBanco();
+
+function siguientePregunta() {
+  if (idx >= TOTAL) return endGame();
+  // Buscar una no vista
+  let intentos = 0;
+  let p;
+  do {
+    p = pick(banco);
+    intentos++;
+  } while (vistas.has(p.q) && intentos < 30);
+  vistas.add(p.q);
+
+  document.getElementById('cap').textContent = `Capítulo ${idx + 1}`;
+  document.getElementById('q').textContent = p.q;
+  const pasaje = document.getElementById('pasaje');
+  if (p.pasaje) {
+    pasaje.textContent = p.pasaje;
+    pasaje.style.display = 'block';
+  } else {
+    pasaje.style.display = 'none';
+  }
+
+  const fb = document.getElementById('fb');
+  fb.textContent = ''; fb.className = '';
+  document.getElementById('book').classList.remove('flash-correct','flash-wrong');
+
+  const optsEl = document.getElementById('opts');
+  optsEl.innerHTML = '';
+  const opts = shuf([p.a, ...p.w]);
+  opts.forEach(o => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.textContent = o;
+    btn.onclick = () => onPick(btn, o, p);
+    optsEl.appendChild(btn);
+  });
+
+  const pct = (idx / TOTAL) * 100;
+  document.getElementById('hud-fill').style.width = pct + '%';
+}
+
+function onPick(btn, opt, p) {
+  document.querySelectorAll('.opt').forEach(b => b.classList.add('disabled'));
+  if (opt === p.a) {
+    btn.classList.add('correct');
+    aciertos++; streak++; best = Math.max(best, streak);
+    const ganados = 10 + Math.min(streak, 5) * 2;
+    scoreUI += ganados;
+    document.getElementById('score').textContent = scoreUI;
+    document.getElementById('streak').textContent = streak;
+    document.getElementById('book').classList.add('flash-correct');
+    flyReward(btn, `+${ganados}`);
+    const fb = document.getElementById('fb');
+    fb.textContent = streak >= 3 ? `¡Racha de ${streak}! 🔥` : '¡Correcto! ✨';
+    fb.className = 'ok';
+  } else {
+    btn.classList.add('wrong');
+    streak = 0;
+    document.getElementById('streak').textContent = 0;
+    document.getElementById('book').classList.add('flash-wrong');
+    document.querySelectorAll('.opt').forEach(b => {
+      if (b.textContent === p.a) b.classList.add('correct');
+    });
+    const fb = document.getElementById('fb');
+    fb.textContent = `Era: "${p.a}"`;
+    fb.className = 'err';
+  }
+  // Reportar respuesta en tiempo real al host C#
+  if (window.chrome && window.chrome.webview) {
+    window.chrome.webview.postMessage(JSON.stringify({
+      tipo: 'respuesta',
+      correcto: opt === p.a,
+      pregunta: p.q || '',
+      preguntaIdx: idx
+    }));
+  }
+
+  idx++;
+  setTimeout(siguientePregunta, opt === p.a ? 900 : 1500);
+}
+
+function flyReward(fromEl, text) {
+  const rect = fromEl.getBoundingClientRect();
+  const el = document.createElement('div');
+  el.className = 'reward';
+  el.textContent = text;
+  el.style.left = (rect.left + rect.width/2 - 20) + 'px';
+  el.style.top = rect.top + 'px';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1000);
+}
+
+function endGame() {
+  const pct = Math.round((aciertos / TOTAL) * 100);
+  const medal = pct >= 90 ? '🏆' : pct >= 70 ? '🥇' : pct >= 50 ? '🥈' : pct >= 30 ? '🥉' : '📖';
+  const title = pct >= 90 ? '¡Eres un genio de las letras!' : pct >= 70 ? '¡Excelente lectura!' : pct >= 50 ? '¡Buen trabajo!' : '¡Sigue leyendo!';
+  document.getElementById('medal').textContent = medal;
+  document.getElementById('title').textContent = title;
+  document.getElementById('finalPct').textContent = pct + '%';
+  document.getElementById('summary').innerHTML =
+    `${aciertos} de ${TOTAL} respuestas correctas<br>` +
+    `Mejor racha: <b style="color:var(--dorado)">${best}</b>`;
+  document.getElementById('overlay').classList.add('show');
+  document.getElementById('hud-fill').style.width = '100%';
+  window._finalScore = pct;
+}
+
+function finish() {
+  if (window.chrome && window.chrome.webview)
+    window.chrome.webview.postMessage(JSON.stringify({ score: window._finalScore || 0 }));
+}
+
+siguientePregunta();
+</script>
+</body>
+</html>

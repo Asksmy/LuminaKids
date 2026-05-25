@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Constructor de Mundos</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; font-family: 'Segoe UI', sans-serif; }
+  body {
+    background: linear-gradient(180deg, #87CEEB 0%, #B0E0E6 60%, #F4D03F 100%);
+    color: #2C3E50;
+    display: flex; flex-direction: column;
+    position: relative;
+  }
+  
+  /* Nubes decorativas */
+  .nube-deco {
+    position: absolute;
+    background: rgba(255,255,255,0.6);
+    border-radius: 50px;
+    animation: drift 30s linear infinite;
+    pointer-events: none;
+    z-index: 0;
+  }
+  @keyframes drift {
+    from { transform: translateX(-200px); }
+    to { transform: translateX(calc(100vw + 200px)); }
+  }
+  
+  #hud {
+    padding: 16px 28px;
+    display: flex; justify-content: space-between; align-items: center;
+    background: rgba(255,255,255,0.85);
+    backdrop-filter: blur(15px);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    z-index: 5;
+    border-bottom: 3px solid #F4D03F;
+  }
+  #titulo-juego {
+    font-size: 22px; font-weight: 800;
+    background: linear-gradient(135deg, #F8B739, #FF9F7A);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    letter-spacing: 1px;
+  }
+  .chip {
+    background: white;
+    padding: 10px 22px; border-radius: 30px;
+    font-weight: 800; font-size: 15px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    border: 2px solid rgba(244, 208, 63, 0.3);
+  }
+  
+  #wrap {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: 12px; padding: 15px;
+    overflow: hidden;
+  }
+  
+  /* PALETA DE BLOQUES */
+  #paleta {
+    background: rgba(255,255,255,0.9);
+    border-radius: 20px; padding: 18px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    overflow-y: auto;
+    z-index: 4;
+  }
+  #paleta h3 {
+    font-size: 11px; letter-spacing: 2px; color: #999;
+    margin-bottom: 12px;
+  }
+  .paleta-categoria {
+    margin-bottom: 18px;
+  }
+  .paleta-categoria-titulo {
+    font-size: 13px; font-weight: 800; color: #FF9F7A;
+    margin-bottom: 8px;
+  }
+  .paleta-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  }
+  .bloque-paleta {
+    aspect-ratio: 1;
+    border-radius: 10px;
+    cursor: grab;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px;
+    border: 3px solid rgba(0,0,0,0.1);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    transition: all 0.15s;
+    position: relative;
+  }
+  .bloque-paleta:hover { transform: translateY(-3px) scale(1.05); box-shadow: 0 6px 15px rgba(0,0,0,0.15); }
+  .bloque-paleta::after {
+    content: attr(data-nombre);
+    position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%);
+    font-size: 9px; font-weight: 700; opacity: 0.7;
+    white-space: nowrap;
+  }
+  
+  /* MUNDO */
+  #mundo-wrap {
+    position: relative;
+    background: linear-gradient(180deg, transparent 0%, transparent 70%, #6B8E23 70%, #556B2F 100%);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: inset 0 -50px 80px rgba(0,0,0,0.1);
+  }
+  #mundo {
+    position: absolute; inset: 0;
+    cursor: crosshair;
+  }
+  .bloque-mundo {
+    position: absolute;
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px;
+    transform: translate(-50%, -50%);
+    transition: transform 0.1s;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+  .bloque-mundo.tierra { background: linear-gradient(180deg, #8B6F47, #5F4B32); border: 2px solid #3F2F1F; }
+  .bloque-mundo.cesped { background: linear-gradient(180deg, #51CF66, #2F9E44); border: 2px solid #1F7A2F; }
+  .bloque-mundo.piedra { background: linear-gradient(180deg, #ADB5BD, #6C757D); border: 2px solid #495057; }
+  .bloque-mundo.agua { background: linear-gradient(180deg, rgba(77,171,247,0.7), rgba(25,113,194,0.7)); border: 2px solid rgba(11,72,132,0.5); animation: waveAnim 2s infinite alternate; }
+  @keyframes waveAnim { from { filter: brightness(1); } to { filter: brightness(1.15); } }
+  .bloque-mundo.arbol { background: linear-gradient(180deg, #5F8D4E, #3D5C2F); border: 2px solid #2F4520; }
+  .bloque-mundo.lava { background: linear-gradient(180deg, #FFD43B, #E74C3C); border: 2px solid #C92A2A; animation: lavaGlow 1s infinite alternate; }
+  @keyframes lavaGlow { from { box-shadow: 0 0 10px rgba(231,76,60,0.5); } to { box-shadow: 0 0 25px rgba(255,212,59,0.8); } }
+  .bloque-mundo.casa { background: linear-gradient(180deg, #FF9F7A, #E67E5A); border: 2px solid #C0392B; }
+  .bloque-mundo.nieve { background: linear-gradient(180deg, #FFFFFF, #DEE2E6); border: 2px solid #ADB5BD; }
+  .bloque-mundo.arena { background: linear-gradient(180deg, #FFE5B4, #F4D03F); border: 2px solid #D4A028; }
+  .bloque-mundo.lampara { background: radial-gradient(circle, #FFF59D, #FBC02D); border: 2px solid #F57F17; animation: lampGlow 2s infinite alternate; }
+  @keyframes lampGlow { from { box-shadow: 0 0 15px #FFD43B; } to { box-shadow: 0 0 30px #F4D03F; } }
+  .bloque-mundo.flor { background: linear-gradient(180deg, #F783AC, #D6336C); border: 2px solid #A61E4D; }
+  .bloque-mundo:hover { transform: translate(-50%, -50%) scale(1.1); }
+  
+  /* Sol */
+  #sol {
+    position: absolute; top: 30px; right: 50px;
+    width: 70px; height: 70px;
+    background: radial-gradient(circle, #FFF59D, #FBC02D);
+    border-radius: 50%;
+    box-shadow: 0 0 50px #FBC02D, 0 0 100px rgba(251,192,45,0.5);
+    z-index: 1;
+    animation: sunPulse 4s infinite alternate;
+  }
+  @keyframes sunPulse { from { transform: scale(1); } to { transform: scale(1.1); } }
+  
+  /* HUD inferior con herramientas */
+  #toolbar {
+    position: absolute; bottom: 15px; left: 50%; transform: translateX(-50%);
+    background: rgba(255,255,255,0.95);
+    padding: 12px 20px; border-radius: 50px;
+    display: flex; gap: 12px; align-items: center;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    z-index: 6;
+  }
+  .tool-btn {
+    width: 50px; height: 50px;
+    background: #F8F9FA;
+    border: 2px solid transparent;
+    border-radius: 50%;
+    font-size: 22px;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .tool-btn:hover { background: #FFE5B4; }
+  .tool-btn.active { background: #F4D03F; border-color: #F8B739; transform: scale(1.1); }
+  .tool-btn.danger { background: #ffebee; }
+  .tool-btn.danger:hover { background: #FFCDD2; }
+  
+  #stats {
+    position: absolute; top: 15px; left: 15px;
+    background: rgba(255,255,255,0.9);
+    padding: 12px 18px; border-radius: 15px;
+    font-size: 13px; font-weight: 700;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    z-index: 4;
+  }
+  #stats div { margin: 2px 0; }
+  
+  /* OBJETIVOS */
+  #objetivos {
+    position: absolute; top: 15px; right: 15px;
+    background: rgba(255,255,255,0.9);
+    padding: 12px 18px; border-radius: 15px;
+    font-size: 12px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    z-index: 4;
+    max-width: 220px;
+  }
+  #objetivos h4 { font-size: 11px; letter-spacing: 1px; color: #FF9F7A; margin-bottom: 6px; }
+  .obj {
+    display: flex; align-items: center; gap: 6px;
+    padding: 4px 0;
+    font-weight: 700;
+  }
+  .obj.done { color: #27AE60; text-decoration: line-through; opacity: 0.6; }
+  .obj .check { font-size: 14px; }
+  
+  #overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,0,0,0.85); backdrop-filter: blur(20px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 100; text-align: center; padding: 20px; color: white;
+  }
+  #overlay h1 {
+    font-size: 56px;
+    background: linear-gradient(135deg, #F4D03F, #FF9F7A, #85C1E9);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    margin-bottom: 18px;
+  }
+  #overlay p { font-size: 18px; opacity: 0.85; max-width: 560px; margin-bottom: 25px; line-height: 1.6; }
+  #overlay button {
+    padding: 18px 50px; font-size: 22px; font-weight: 800;
+    background: linear-gradient(135deg, #F4D03F, #F8B739);
+    color: #2C3E50; border: none; border-radius: 50px; cursor: pointer;
+    box-shadow: 0 10px 30px rgba(244,208,63,0.4);
+  }
+  .premium-badge {
+    background: linear-gradient(135deg, #F4D03F, #FF9F7A);
+    color: #2C3E50; padding: 6px 16px; border-radius: 20px;
+    font-size: 12px; font-weight: 800; letter-spacing: 1px;
+    margin-bottom: 15px;
+  }
+</style>
+</head>
+<body>
+<div id="hud">
+  <div id="titulo-juego">🌍 CONSTRUCTOR DE MUNDOS</div>
+  <div class="chip">🧱 Bloques: <span id="num-bloques">0</span></div>
+  <div class="chip">🎯 Objetivos: <span id="num-obj">0</span>/5</div>
+  <div class="chip">⭐ <span id="puntos">0</span></div>
+  <button class="chip" style="cursor:pointer;background:#F4D03F;color:#2C3E50;border:none;" onclick="finalizar()">✓ Finalizar</button>
+</div>
+
+<div id="wrap">
+  <div id="paleta">
+    <h3>BLOQUES DISPONIBLES</h3>
+    <div class="paleta-categoria">
+      <div class="paleta-categoria-titulo">🏔️ Terreno</div>
+      <div class="paleta-grid">
+        <div class="bloque-paleta" data-tipo="tierra" data-nombre="Tierra" style="background:linear-gradient(180deg,#8B6F47,#5F4B32);color:white;">⛰️</div>
+        <div class="bloque-paleta" data-tipo="cesped" data-nombre="Césped" style="background:linear-gradient(180deg,#51CF66,#2F9E44);color:white;">🌿</div>
+        <div class="bloque-paleta" data-tipo="piedra" data-nombre="Piedra" style="background:linear-gradient(180deg,#ADB5BD,#6C757D);color:white;">🪨</div>
+        <div class="bloque-paleta" data-tipo="arena" data-nombre="Arena" style="background:linear-gradient(180deg,#FFE5B4,#F4D03F);color:#5F4B32;">🏖️</div>
+        <div class="bloque-paleta" data-tipo="nieve" data-nombre="Nieve" style="background:linear-gradient(180deg,#FFFFFF,#DEE2E6);color:#85C1E9;">❄️</div>
+      </div>
+    </div>
+    <div class="paleta-categoria">
+      <div class="paleta-categoria-titulo">💧 Líquidos</div>
+      <div class="paleta-grid">
+        <div class="bloque-paleta" data-tipo="agua" data-nombre="Agua" style="background:linear-gradient(180deg,#74C0FC,#1971C2);color:white;">💧</div>
+        <div class="bloque-paleta" data-tipo="lava" data-nombre="Lava" style="background:linear-gradient(180deg,#FFD43B,#E74C3C);color:white;">🔥</div>
+      </div>
+    </div>
+    <div class="paleta-categoria">
+      <div class="paleta-categoria-titulo">🌳 Naturaleza</div>
+      <div class="paleta-grid">
+        <div class="bloque-paleta" data-tipo="arbol" data-nombre="Árbol" style="background:linear-gradient(180deg,#5F8D4E,#3D5C2F);color:white;">🌳</div>
+        <div class="bloque-paleta" data-tipo="flor" data-nombre="Flor" style="background:linear-gradient(180deg,#F783AC,#D6336C);color:white;">🌸</div>
+      </div>
+    </div>
+    <div class="paleta-categoria">
+      <div class="paleta-categoria-titulo">🏠 Estructuras</div>
+      <div class="paleta-grid">
+        <div class="bloque-paleta" data-tipo="casa" data-nombre="Casa" style="background:linear-gradient(180deg,#FF9F7A,#E67E5A);color:white;">🏠</div>
+        <div class="bloque-paleta" data-tipo="lampara" data-nombre="Lámpara" style="background:radial-gradient(circle,#FFF59D,#FBC02D);color:#5F4B32;">💡</div>
+      </div>
+    </div>
+  </div>
+  
+  <div id="mundo-wrap">
+    <div id="sol"></div>
+    <div id="stats">
+      <div>🌿 Naturaleza: <b id="stat-natura">0</b></div>
+      <div>🏠 Construcción: <b id="stat-construc">0</b></div>
+      <div>💧 Líquidos: <b id="stat-liquid">0</b></div>
+    </div>
+    <div id="objetivos">
+      <h4>🎯 OBJETIVOS</h4>
+      <div class="obj" id="obj-1"><span class="check">⬜</span> Coloca al menos 5 bloques</div>
+      <div class="obj" id="obj-2"><span class="check">⬜</span> Usa 3 tipos diferentes</div>
+      <div class="obj" id="obj-3"><span class="check">⬜</span> Construye una casa con árbol</div>
+      <div class="obj" id="obj-4"><span class="check">⬜</span> Coloca agua o lava</div>
+      <div class="obj" id="obj-5"><span class="check">⬜</span> Crea 15+ bloques en total</div>
+    </div>
+    <div id="mundo"></div>
+    <div id="toolbar">
+      <button class="tool-btn active" data-tool="build" title="Construir">🧱</button>
+      <button class="tool-btn danger" data-tool="delete" title="Eliminar">🗑️</button>
+      <button class="tool-btn" onclick="limpiarTodo()" title="Limpiar todo">♻️</button>
+    </div>
+  </div>
+</div>
+
+<div id="overlay">
+  <div class="premium-badge">⭐ JUEGO PREMIUM</div>
+  <h1>🌍 Constructor de Mundos</h1>
+  <p>Bienvenido a tu propio mundo. <b>Arrastra bloques</b> de la paleta al terreno para construir paisajes, casas, jardines o lo que imagines.<br><br>Completa los <b>5 objetivos</b> para maximizar tu puntaje. ¡La creatividad no tiene límites!</p>
+  <button onclick="iniciar()">🌍 Comenzar a construir</button>
+</div>
+
+<script>
+const mundo = document.getElementById('mundo');
+const bloques = []; // { tipo, x, y, el }
+let toolActiva = 'build';
+let tipoSeleccionado = 'tierra';
+let dragData = null;
+let objetivosLogrados = new Set();
+
+// Nubes decorativas
+function spawnNubes() {
+  for (let i = 0; i < 3; i++) {
+    const n = document.createElement('div');
+    n.className = 'nube-deco';
+    n.style.width = (80 + Math.random()*60) + 'px';
+    n.style.height = (30 + Math.random()*20) + 'px';
+    n.style.top = (5 + Math.random()*25) + '%';
+    n.style.animationDelay = (i * 10) + 's';
+    n.style.animationDuration = (25 + Math.random()*15) + 's';
+    document.body.appendChild(n);
+  }
+}
+
+// Drag desde paleta
+document.querySelectorAll('.bloque-paleta').forEach(b => {
+  b.draggable = true;
+  b.addEventListener('dragstart', e => {
+    dragData = { tipo: b.dataset.tipo, fromPaleta: true };
+    e.dataTransfer.setData('tipo', b.dataset.tipo);
+  });
+  b.addEventListener('click', () => {
+    tipoSeleccionado = b.dataset.tipo;
+    document.querySelectorAll('.bloque-paleta').forEach(x => x.style.outline = '');
+    b.style.outline = '3px solid #F4D03F';
+  });
+});
+
+// Configurar tools
+document.querySelectorAll('.tool-btn[data-tool]').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.tool-btn[data-tool]').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    toolActiva = t.dataset.tool;
+  });
+});
+
+mundo.addEventListener('dragover', e => e.preventDefault());
+mundo.addEventListener('drop', e => {
+  e.preventDefault();
+  if (!dragData) return;
+  const r = mundo.getBoundingClientRect();
+  const x = e.clientX - r.left;
+  const y = e.clientY - r.top;
+  colocar(dragData.tipo, x, y);
+  dragData = null;
+});
+
+mundo.addEventListener('click', e => {
+  if (toolActiva === 'build') {
+    const r = mundo.getBoundingClientRect();
+    const x = e.clientX - r.left;
+    const y = e.clientY - r.top;
+    colocar(tipoSeleccionado, x, y);
+  }
+});
+
+function colocar(tipo, x, y) {
+  const el = document.createElement('div');
+  el.className = `bloque-mundo ${tipo}`;
+  el.style.width = '46px';
+  el.style.height = '46px';
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
+  // Iconos según tipo
+  const icons = { 
+    tierra: '', cesped: '🌿', piedra: '', agua: '', arbol: '🌳', 
+    lava: '🔥', casa: '🏠', nieve: '❄️', arena: '', lampara: '💡', flor: '🌸' 
+  };
+  el.textContent = icons[tipo] || '';
+  el.addEventListener('click', ev => {
+    ev.stopPropagation();
+    if (toolActiva === 'delete') {
+      const idx = bloques.findIndex(b => b.el === el);
+      if (idx >= 0) bloques.splice(idx, 1);
+      el.style.animation = 'fadeOut 0.3s forwards';
+      setTimeout(() => el.remove(), 300);
+      actualizarStats();
+    }
+  });
+  mundo.appendChild(el);
+  bloques.push({ tipo, x, y, el });
+  // Animación de aparición
+  el.animate([{transform:'translate(-50%,-50%) scale(0)'},{transform:'translate(-50%,-50%) scale(1.2)'},{transform:'translate(-50%,-50%) scale(1)'}], {duration:300});
+  actualizarStats();
+}
+
+function actualizarStats() {
+  document.getElementById('num-bloques').textContent = bloques.length;
+  const tipos = new Set(bloques.map(b => b.tipo));
+  const natura = bloques.filter(b => ['cesped','arbol','flor'].includes(b.tipo)).length;
+  const construc = bloques.filter(b => ['casa','lampara','piedra'].includes(b.tipo)).length;
+  const liquid = bloques.filter(b => ['agua','lava'].includes(b.tipo)).length;
+  document.getElementById('stat-natura').textContent = natura;
+  document.getElementById('stat-construc').textContent = construc;
+  document.getElementById('stat-liquid').textContent = liquid;
+  
+  // Objetivos
+  const obj1 = bloques.length >= 5;
+  const obj2 = tipos.size >= 3;
+  const obj3 = bloques.some(b => b.tipo === 'casa') && bloques.some(b => b.tipo === 'arbol');
+  const obj4 = liquid > 0;
+  const obj5 = bloques.length >= 15;
+  
+  [['obj-1',obj1],['obj-2',obj2],['obj-3',obj3],['obj-4',obj4],['obj-5',obj5]].forEach(([id, done]) => {
+    const e = document.getElementById(id);
+    if (done) { e.classList.add('done'); e.querySelector('.check').textContent = '✅'; objetivosLogrados.add(id); }
+    else { e.classList.remove('done'); e.querySelector('.check').textContent = '⬜'; objetivosLogrados.delete(id); }
+  });
+  document.getElementById('num-obj').textContent = objetivosLogrados.size;
+  document.getElementById('puntos').textContent = bloques.length * 2 + objetivosLogrados.size * 10;
+}
+
+function limpiarTodo() {
+  if (bloques.length === 0) return;
+  if (!confirm('¿Limpiar todo el mundo?')) return;
+  bloques.forEach(b => b.el.remove());
+  bloques.length = 0;
+  actualizarStats();
+}
+
+function iniciar() {
+  document.getElementById('overlay').style.display = 'none';
+  spawnNubes();
+  // Pre-seleccionar tierra
+  document.querySelector('.bloque-paleta[data-tipo="tierra"]').click();
+}
+
+function finalizar() {
+  // Score: bloques * 2 + objetivos * 12, máximo 100
+  const score = Math.min(100, bloques.length * 2 + objetivosLogrados.size * 14);
+  const overlay = document.getElementById('overlay');
+  overlay.innerHTML = `
+    <div class="premium-badge">⭐ JUEGO PREMIUM</div>
+    <h1>🌍 ¡Mundo creado!</h1>
+    <p>Tu mundo tiene <b>${bloques.length} bloques</b><br>Completaste <b>${objetivosLogrados.size}/5</b> objetivos.</p>
+    <p style="font-size:30px;color:#F4D03F;">Puntaje: <b>${score}</b>/100</p>
+  `;
+  overlay.style.display = 'flex';
+  setTimeout(() => {
+    if (window.chrome && window.chrome.webview) {
+      window.chrome.webview.postMessage(JSON.stringify({ score, bloques: bloques.length, objetivos: objetivosLogrados.size }));
+    }
+  }, 2500);
+}
+
+// Style fade out
+const s = document.createElement('style');
+s.textContent = '@keyframes fadeOut { to { transform: translate(-50%,-50%) scale(0); opacity: 0; } }';
+document.head.appendChild(s);
+</script>
+</body>
+</html>

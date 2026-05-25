@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Reflejos Rápidos</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; font-family: 'Segoe UI', sans-serif; }
+  body {
+    background: radial-gradient(ellipse at top, #2C3E50 0%, #1a252f 100%);
+    color: white;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  #hud {
+    position: absolute; top: 20px; left: 0; right: 0;
+    display: flex; justify-content: space-around; align-items: center;
+    font-size: 18px; font-weight: 700;
+  }
+  .hud-chip {
+    background: rgba(255,255,255,0.1);
+    padding: 10px 22px; border-radius: 30px;
+    backdrop-filter: blur(10px);
+    border: 2px solid rgba(244, 208, 63, 0.3);
+  }
+  #stage {
+    width: 90vmin; height: 90vmin; max-width: 600px; max-height: 600px;
+    position: relative;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(244,208,63,0.05) 0%, transparent 70%);
+    display: flex; align-items: center; justify-content: center;
+  }
+  #signal {
+    width: 70%; height: 70%;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px; font-weight: 800; text-align: center;
+    transition: all 0.15s ease;
+    cursor: pointer;
+    border: 4px solid rgba(255,255,255,0.2);
+    background: #34495e;
+    box-shadow: 0 0 60px rgba(0,0,0,0.5);
+  }
+  #signal.wait { background: linear-gradient(135deg, #E74C3C, #c0392b); }
+  #signal.ready { background: linear-gradient(135deg, #F4D03F, #F8B739); color: #2C3E50; animation: pulse 0.5s infinite alternate; }
+  #signal.go { background: linear-gradient(135deg, #27AE60, #2ECC71); font-size: 60px; animation: zoom 0.3s ease; }
+  #signal.tooSoon { background: linear-gradient(135deg, #8e44ad, #6c3483); }
+  @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.05); } }
+  @keyframes zoom { from { transform: scale(0.7); } to { transform: scale(1); } }
+  #overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,0,0,0.85); backdrop-filter: blur(20px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 10; text-align: center; padding: 20px;
+  }
+  #overlay h1 { font-size: 56px; background: linear-gradient(135deg, #F4D03F, #FF9F7A); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 20px; }
+  #overlay p { font-size: 20px; opacity: 0.85; max-width: 500px; margin-bottom: 30px; line-height: 1.5; }
+  #overlay button {
+    padding: 18px 50px; font-size: 22px; font-weight: 800;
+    background: linear-gradient(135deg, #F4D03F, #F8B739);
+    color: #2C3E50; border: none; border-radius: 50px; cursor: pointer;
+    box-shadow: 0 10px 30px rgba(244,208,63,0.4);
+    transition: transform 0.15s;
+  }
+  #overlay button:hover { transform: translateY(-3px) scale(1.03); }
+  .stat { font-size: 18px; margin: 6px 0; }
+  .best { color: #F4D03F; font-weight: 800; }
+</style>
+</head>
+<body>
+<div id="hud">
+  <div class="hud-chip">⏱️ Ronda <span id="round">1</span>/5</div>
+  <div class="hud-chip">⚡ Mejor: <span id="best">--</span> ms</div>
+  <div class="hud-chip">📊 Prom: <span id="avg">--</span> ms</div>
+</div>
+<div id="stage">
+  <div id="signal">Esperando...</div>
+</div>
+<div id="overlay">
+  <h1>⚡ Reflejos Rápidos</h1>
+  <p>Cuando el círculo se ponga <b style="color:#2ECC71">VERDE</b>, haz click lo más rápido posible.<br>Si haces click antes de tiempo (rojo o amarillo), pierdes la ronda.</p>
+  <button onclick="iniciar()">¡Comenzar!</button>
+</div>
+
+<script>
+let ronda = 0;
+const TOTAL = 5;
+let tiempos = [];
+let estado = 'idle';
+let tiempoVerde = 0;
+let timeoutHandle = null;
+const signal = document.getElementById('signal');
+const overlay = document.getElementById('overlay');
+
+function nuevaRonda() {
+  if (ronda >= TOTAL) { finalizar(); return; }
+  ronda++;
+  document.getElementById('round').textContent = ronda;
+  estado = 'wait';
+  signal.className = 'wait';
+  signal.textContent = 'Espera...';
+  const delay = 1500 + Math.random() * 3000;
+  timeoutHandle = setTimeout(() => {
+    estado = 'ready';
+    signal.className = 'ready';
+    signal.textContent = '¡Prepárate!';
+    timeoutHandle = setTimeout(() => {
+      estado = 'go';
+      signal.className = 'go';
+      signal.textContent = '¡YA!';
+      tiempoVerde = performance.now();
+    }, 600 + Math.random() * 400);
+  }, delay);
+}
+
+signal.addEventListener('click', () => {
+  if (estado === 'wait' || estado === 'ready') {
+    clearTimeout(timeoutHandle);
+    estado = 'tooSoon';
+    signal.className = 'tooSoon';
+    signal.textContent = '¡Muy pronto!';
+    tiempos.push(2000);
+    setTimeout(nuevaRonda, 1500);
+  } else if (estado === 'go') {
+    const ms = Math.round(performance.now() - tiempoVerde);
+    tiempos.push(ms);
+    signal.textContent = ms + ' ms';
+    estado = 'shown';
+    actualizarStats();
+    setTimeout(nuevaRonda, 1200);
+  }
+});
+
+function actualizarStats() {
+  const validos = tiempos.filter(t => t < 2000);
+  if (validos.length) {
+    const best = Math.min(...validos);
+    const avg = Math.round(validos.reduce((a,b)=>a+b,0) / validos.length);
+    document.getElementById('best').textContent = best;
+    document.getElementById('avg').textContent = avg;
+  }
+}
+
+function iniciar() {
+  overlay.style.display = 'none';
+  ronda = 0;
+  tiempos = [];
+  nuevaRonda();
+}
+
+function finalizar() {
+  const validos = tiempos.filter(t => t < 2000);
+  const avg = validos.length ? validos.reduce((a,b)=>a+b,0) / validos.length : 2000;
+  // 200ms = excelente (100), 600ms = malo (0)
+  let score = Math.max(0, Math.min(100, Math.round((600 - avg) / 4)));
+  if (validos.length < TOTAL) score = Math.round(score * (validos.length / TOTAL));
+
+  overlay.innerHTML = `
+    <h1>🏆 ¡Terminaste!</h1>
+    <div class="stat">Mejor tiempo: <span class="best">${validos.length ? Math.min(...validos) : '--'} ms</span></div>
+    <div class="stat">Promedio: <span class="best">${Math.round(avg)} ms</span></div>
+    <div class="stat">Aciertos: <span class="best">${validos.length}/${TOTAL}</span></div>
+    <div class="stat" style="margin-top:20px;font-size:24px;">Puntaje: <span class="best">${score}</span>/100</div>
+  `;
+  overlay.style.display = 'flex';
+  setTimeout(() => {
+    if (window.chrome && window.chrome.webview) {
+      window.chrome.webview.postMessage(JSON.stringify({ score: score }));
+    }
+  }, 2000);
+}
+</script>
+</body>
+</html>

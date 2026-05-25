@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Mundo de Emociones</title>
+<style>
+  :root {
+    --dorado:#F4D03F; --ambar:#F8B739; --coral:#FF9F7A; --celeste:#85C1E9;
+    --exito:#27AE60; --error:#E74C3C; --tinta:#2C3E50;
+    --bg1:#FFE4D1; --bg2:#FFC1A0; --bg3:#FF9F7A;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; }
+  body {
+    background: linear-gradient(160deg, var(--bg1) 0%, var(--bg2) 50%, var(--bg3) 100%);
+    font-family: 'Segoe UI', sans-serif;
+    color:var(--tinta); min-height:100vh; display:flex; flex-direction:column;
+    overflow-x:hidden;
+  }
+  #ui {
+    padding:14px 22px; display:flex; justify-content:space-between; align-items:center;
+    background:rgba(255,255,255,0.4); backdrop-filter:blur(10px);
+    border-bottom:2px solid rgba(255,255,255,0.6);
+  }
+  .stat { font-size:17px; font-weight:600; color:var(--tinta); }
+  .stat b { color:var(--coral); font-size:22px; margin-left:6px; }
+  #hud-progress { flex:1; max-width:260px; margin:0 16px; height:10px; background:rgba(255,255,255,0.4); border-radius:5px; overflow:hidden; }
+  #hud-progress > div { height:100%; background:linear-gradient(90deg, var(--coral), var(--ambar)); border-radius:5px; transition:width 0.5s; width:0%; }
+
+  #stage {
+    flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:20px 16px; gap:14px;
+  }
+
+  .escena {
+    background: rgba(255,255,255,0.95);
+    border-radius: 26px;
+    padding: 28px 26px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+    max-width: 580px; width:100%;
+    animation: pop-in 0.5s cubic-bezier(0.34,1.56,0.64,1);
+    text-align:center;
+  }
+  @keyframes pop-in { from { transform:scale(0.85); opacity:0; } to { transform:scale(1); opacity:1; } }
+
+  .escena.flash-correct { animation: glow-good 0.7s; }
+  .escena.flash-wrong { animation: shake 0.4s; }
+  @keyframes glow-good { 50% { box-shadow: 0 0 0 6px var(--exito), 0 20px 50px rgba(0,0,0,0.25); } }
+  @keyframes shake { 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+
+  .emoji-grande {
+    font-size:100px; margin:0 0 12px;
+    animation: heartbeat 1.8s ease-in-out infinite;
+    filter: drop-shadow(0 6px 14px rgba(0,0,0,0.2));
+  }
+  @keyframes heartbeat { 0%,100% {transform:scale(1);} 50% {transform:scale(1.08);} }
+
+  .historia {
+    font-size:18px; line-height:1.5; color:#555;
+    background:#FFF8F0;
+    padding:14px 18px; border-radius:14px;
+    margin-bottom:14px;
+    border-left:5px solid var(--coral);
+    text-align:left;
+  }
+
+  .pregunta { font-size:22px; font-weight:bold; margin:8px 0 18px; }
+
+  .opciones { display:grid; gap:10px; }
+  .opt {
+    padding:16px 18px; font-size:17px; font-weight:600;
+    background: linear-gradient(135deg, #FFE8D6, #FFD4B5);
+    color:var(--tinta);
+    border:3px solid transparent;
+    border-radius:16px; cursor:pointer; transition:all 0.15s;
+    text-align:left; line-height:1.4;
+    display:flex; align-items:center; gap:10px;
+  }
+  .opt:hover { transform:translateY(-2px); border-color:var(--coral); box-shadow:0 6px 18px rgba(255,159,122,0.4); }
+  .opt:before { content:'→'; font-size:22px; color:var(--coral); flex-shrink:0; transition:transform 0.2s; }
+  .opt:hover:before { transform:translateX(4px); }
+  .opt.disabled { pointer-events:none; opacity:0.65; }
+  .opt.correct { background:linear-gradient(135deg, #d4f4d4, #a8e6a8); border-color:var(--exito); color:#1c5e1c; animation: pop 0.3s; }
+  .opt.correct:before { color:var(--exito); content:'✓'; }
+  .opt.wrong   { background:linear-gradient(135deg, #fcd4d4, #f4a8a8); border-color:var(--error); color:#7a1c1c; animation: shake 0.35s; }
+  .opt.wrong:before { color:var(--error); content:'✗'; }
+  @keyframes pop { 50% { transform:scale(1.04); } }
+
+  #fb { font-size:16px; font-weight:600; min-height:22px; margin-top:14px; line-height:1.4; }
+  #fb.ok  { color:var(--exito); }
+  #fb.err { color:var(--error); }
+
+  /* Corazones flotando */
+  .heart {
+    position:fixed; pointer-events:none; opacity:0.3;
+    animation: float-up 8s linear infinite;
+  }
+  @keyframes float-up { from { transform:translateY(110vh); } to { transform:translateY(-50px); } }
+
+  .reward {
+    position:fixed; pointer-events:none; font-size:28px; font-weight:bold;
+    color:var(--coral); text-shadow:0 2px 8px rgba(0,0,0,0.4);
+    animation: fly-up 1s forwards;
+  }
+  @keyframes fly-up { 0% { transform:translateY(0); opacity:1; } 100% { transform:translateY(-80px) scale(1.4); opacity:0; } }
+
+  #overlay {
+    position:fixed; inset:0; background:rgba(0,0,0,0.88); display:none;
+    flex-direction:column; align-items:center; justify-content:center;
+    z-index:100; padding:20px; text-align:center; color:white;
+  }
+  #overlay.show { display:flex; animation: fadeIn 0.4s; }
+  @keyframes fadeIn { from {opacity:0;} to {opacity:1;} }
+  #overlay h1 { font-size:46px; color:var(--coral); margin-bottom:8px; }
+  #overlay .medal { font-size:80px; margin:10px 0; animation: bounce 1s; }
+  @keyframes bounce { 0%,100% {transform:scale(1);} 50% {transform:scale(1.15);} }
+  #overlay .summary { font-size:20px; margin:12px 0; line-height:1.6; }
+  #overlay .pct { font-size:64px; font-weight:bold; color:var(--ambar); }
+  #btnEnd {
+    margin-top:24px; padding:16px 48px; font-size:20px; font-weight:bold;
+    background:linear-gradient(135deg, var(--coral), var(--ambar));
+    color:white; border:none; border-radius:24px; cursor:pointer;
+    box-shadow: 0 8px 24px rgba(255,159,122,0.5);
+  }
+  #btnEnd:hover { transform:scale(1.05); }
+
+  @media (max-width: 520px) {
+    .pregunta { font-size:19px; }
+    .historia { font-size:15px; padding:12px; }
+    .opt { font-size:15px; padding:12px 14px; }
+    .emoji-grande { font-size:72px; }
+  }
+</style>
+</head>
+<body>
+<div id="ui">
+  <div class="stat">💝<b id="score">0</b></div>
+  <div id="hud-progress"><div id="hud-fill"></div></div>
+  <div class="stat">🔥<b id="streak">0</b></div>
+</div>
+
+<div id="stage">
+  <div class="escena" id="escena">
+    <div class="emoji-grande" id="ico">💭</div>
+    <div class="historia" id="historia" style="display:none"></div>
+    <div class="pregunta" id="q">Cargando...</div>
+    <div class="opciones" id="opts"></div>
+    <div id="fb"></div>
+  </div>
+</div>
+
+<div id="overlay">
+  <div class="medal" id="medal">💖</div>
+  <h1 id="title">¡Misión Cumplida!</h1>
+  <div class="pct" id="finalPct">0%</div>
+  <div class="summary" id="summary"></div>
+  <button id="btnEnd" onclick="finish()">Continuar ✓</button>
+</div>
+
+<script>
+'use strict';
+
+const params = new URLSearchParams(location.search);
+const MODO = (params.get('modo') || 'emociones').toLowerCase();
+const NIVEL = (params.get('nivel') || '1').toLowerCase();
+let TOTAL = 5;
+if (NIVEL.includes('medio') || NIVEL === '2') TOTAL = 6;
+if (NIVEL.includes('dif') || NIVEL === '3') TOTAL = 7;
+
+let idx = 0, aciertos = 0, streak = 0, best = 0, scoreUI = 0;
+const vistas = new Set();
+
+(function hearts() {
+  const E = ['💖','💝','💕','✨','🌟'];
+  for (let i = 0; i < 7; i++) {
+    const h = document.createElement('div');
+    h.className = 'heart';
+    h.textContent = E[i % E.length];
+    h.style.fontSize = (16 + Math.random()*22) + 'px';
+    h.style.left = Math.random()*100 + 'vw';
+    h.style.animationDelay = (Math.random()*8) + 's';
+    document.body.appendChild(h);
+  }
+})();
+
+function pick(a){return a[Math.floor(Math.random()*a.length)];}
+function shuf(a){return [...a].sort(()=>Math.random()-0.5);}
+
+const BANCOS = {
+  emociones: [
+    { ico:'😊', q:'¿Qué emoción muestra esta cara?', a:'Felicidad', w:['Tristeza','Miedo','Enojo'] },
+    { ico:'😢', q:'¿Qué emoción muestra esta cara?', a:'Tristeza', w:['Alegría','Sorpresa','Enojo'] },
+    { ico:'😡', q:'¿Qué emoción muestra esta cara?', a:'Enojo', w:['Felicidad','Calma','Sorpresa'] },
+    { ico:'😨', q:'¿Qué emoción muestra esta cara?', a:'Miedo', w:['Alegría','Calma','Cansancio'] },
+    { ico:'😮', q:'¿Qué emoción muestra esta cara?', a:'Sorpresa', w:['Tristeza','Enojo','Aburrimiento'] },
+    { ico:'😴', q:'¿Qué emoción muestra esta cara?', a:'Cansancio', w:['Alegría','Miedo','Enojo'] },
+    { ico:'🥰', q:'¿Qué emoción muestra esta cara?', a:'Cariño', w:['Tristeza','Miedo','Enojo'] },
+    { ico:'😟', q:'¿Qué emoción muestra esta cara?', a:'Preocupación', w:['Alegría','Calma','Sorpresa'] },
+  ],
+  que_harias: [
+    { ico:'🎁', historia:'Tu amigo cumple años hoy y se ve triste porque nadie lo ha felicitado.', q:'¿Qué harías tú?',
+      a:'Felicitarlo y hacer algo lindo por él', w:['Ignorarlo','Reírme de él','Decirle que no importa'] },
+    { ico:'😢', historia:'Ves a un compañero llorando en el recreo, está solo.', q:'¿Qué harías?',
+      a:'Acercarme y preguntar si está bien', w:['Reírme','Alejarme','Decirle que es débil'] },
+    { ico:'🥪', historia:'Un niño en tu clase olvidó su almuerzo y no tiene qué comer.', q:'¿Qué harías?',
+      a:'Compartir mi almuerzo con él', w:['No hacer nada','Comer rápido','Esconder mi comida'] },
+    { ico:'😡', historia:'Estás muy enojado porque tu hermano rompió tu juguete.', q:'¿Qué es mejor hacer?',
+      a:'Respirar profundo y luego hablar', w:['Pegarle','Romper sus cosas','Gritarle muy fuerte'] },
+    { ico:'🎨', historia:'Un nuevo estudiante en la clase no tiene con quién jugar.', q:'¿Qué harías?',
+      a:'Invitarlo a jugar conmigo', w:['Dejarlo solo','Mirarlo de lejos','Decirle que se vaya'] },
+    { ico:'📚', historia:'Tu amigo no entiende la tarea de matemáticas.', q:'¿Qué harías?',
+      a:'Ayudarlo a entender con paciencia', w:['Burlarme','Decir que es tonto','Copiar mi tarea'] },
+    { ico:'🤧', historia:'Una compañera está enferma y no fue a la escuela.', q:'¿Qué sería más amable?',
+      a:'Llamarla para saber cómo está', w:['Olvidarla','Hablar mal de ella','Alegrarme'] },
+  ],
+  saludar: [
+    { ico:'👋', q:'¿Cómo saludas a una persona mayor?', a:'Con respeto y un "buenos días"', w:['Sin mirarla','Gritando','Empujándola'] },
+    { ico:'🤝', q:'Cuando conoces a alguien nuevo, lo mejor es:', a:'Sonreír y presentarte', w:['Ignorarlo','Burlarte','Esconderte'] },
+    { ico:'🏫', q:'Llegas tarde a clase. ¿Qué dices al maestro?', a:'"Disculpe, lamento llegar tarde"', w:['Nada, entro y ya','"Es tu culpa"','"¿Y qué?"'] },
+    { ico:'☕', q:'Llegas a casa de un amigo. ¿Qué saludo es mejor?', a:'"Hola, gracias por invitarme"', w:['Entrar sin saludar','"Qué casa fea"','Gritar'] },
+    { ico:'👵', q:'Una abuelita te saluda en la calle. ¿Qué haces?', a:'Devolverle el saludo amablemente', w:['Mirar al piso','Salir corriendo','Reírme'] },
+    { ico:'📞', q:'Contestas el teléfono. ¿Qué dices primero?', a:'"Hola, ¿con quién hablo?"', w:['¿Qué?','Nada','Cuelgas'] },
+  ],
+  pedir_ayuda: [
+    { ico:'🆘', q:'No entiendes la tarea. ¿Cómo pides ayuda?', a:'"¿Me puedes explicar, por favor?"', w:['"Hazlo tú"','Llorar','No decir nada'] },
+    { ico:'🤕', q:'Te lastimaste en el recreo. ¿Qué haces?', a:'Avisar a un maestro', w:['Esconderme','Llorar solo','Continuar jugando'] },
+    { ico:'😢', q:'Estás triste por algo. ¿A quién le cuentas?', a:'A un adulto de confianza', w:['A nadie','A un desconocido','Lo guardo siempre'] },
+    { ico:'📖', q:'Quieres un libro pero no lo alcanzas. ¿Qué haces?', a:'Pides ayuda amablemente', w:['Te subes peligrosamente','Te enojas','Lo dejas'] },
+    { ico:'🧩', q:'Un juego es muy difícil. ¿Qué es mejor?', a:'Pedir consejo a alguien con más experiencia', w:['Rendirse','Romper el juego','Llorar'] },
+    { ico:'😰', q:'Te sientes asustado. ¿Qué deberías hacer?', a:'Decírselo a alguien que te quiere', w:['Esconderlo','Pegarle a alguien','Llorar a escondidas'] },
+  ],
+  musica_emo: [
+    { ico:'🎵', historia:'Una melodía suave, lenta y dulce.', q:'¿Qué emoción transmite?', a:'Calma', w:['Enojo','Susto','Energía'] },
+    { ico:'🎶', historia:'Una melodía rápida, alegre, con muchos instrumentos.', q:'¿Qué emoción transmite?', a:'Alegría', w:['Tristeza','Miedo','Tranquilidad'] },
+    { ico:'🎻', historia:'Una melodía lenta de violines, con notas largas.', q:'¿Qué emoción transmite?', a:'Tristeza', w:['Alegría','Energía','Sorpresa'] },
+    { ico:'🥁', historia:'Tambores fuertes, rápidos, intensos.', q:'¿Qué emoción transmite?', a:'Emoción y energía', w:['Calma','Tristeza','Sueño'] },
+    { ico:'🎺', historia:'Trompetas marciales, con ritmo de marcha.', q:'¿Qué emoción transmite?', a:'Valentía', w:['Miedo','Calma','Tristeza'] },
+  ],
+  conflictos: [
+    { ico:'🤝', historia:'Tú y tu amigo quieren el mismo juguete.', q:'¿Cuál es la mejor solución?',
+      a:'Turnarse para jugar', w:['Pelear','Esconder el juguete','Romperlo'] },
+    { ico:'🗣️', historia:'Alguien dice algo que te enoja mucho.', q:'¿Cómo respondes?',
+      a:'Respiro y digo lo que siento sin gritar', w:['Le grito','Le pego','Lo insulto'] },
+    { ico:'⚽', historia:'Tu equipo perdió un partido. ¿Cómo reaccionas?',
+      a:'Felicito al otro equipo y prometo mejorar', w:['Acuso al equipo','Lloro y grito','Me voy enojado'] },
+    { ico:'🚫', historia:'Un compañero excluye a otro del juego.', q:'¿Qué harías?',
+      a:'Invito al excluido a jugar', w:['No me importa','Me uno a excluirlo','Me burlo'] },
+    { ico:'💔', historia:'Tu mejor amigo te ignoró todo el día sin razón.', q:'¿Qué es lo mejor?',
+      a:'Preguntarle qué le pasa con calma', w:['Vengarme','Insultarlo','Ignorarlo siempre'] },
+    { ico:'🎒', historia:'Alguien tomó tu cosa sin permiso.', q:'¿Qué haces?',
+      a:'Pedirle que me lo devuelva con respeto', w:['Quitárselo a la fuerza','Romper sus cosas','Acusarlo de ladrón a gritos'] },
+  ],
+  empatia: [
+    { ico:'😢', historia:'Ana llora porque se le perdió su perrito.', q:'¿Cómo puedes ayudar?',
+      a:'Acompañarla a buscarlo y consolarla', w:['Decirle que era feo','Reírme','Decirle que se calle'] },
+    { ico:'😔', historia:'Carlos está callado porque sus padres se pelearon.', q:'¿Qué haces?',
+      a:'Le ofrezco escucharlo si quiere hablar', w:['Le pregunto detalles','Me burlo','Lo ignoro'] },
+    { ico:'🌧️', historia:'A Sara se le mojó la tarea y va a llorar.', q:'¿Qué sería empático?',
+      a:'Ofrecerle ayuda para rehacerla', w:['Reírme','Decirle "es tu culpa"','Mostrar mi tarea perfecta'] },
+    { ico:'🏃', historia:'En carreras, un niño se cae y los demás siguen corriendo.', q:'¿Qué haces tú?',
+      a:'Volver a ayudarlo aunque pierda', w:['Seguir para ganar','Reírme','Decirle "torpe"'] },
+    { ico:'🤔', historia:'Una compañera no quiere hablar hoy.', q:'¿Qué es mejor?',
+      a:'Respetar su espacio y ofrecer compañía', w:['Forzarla a hablar','Burlarme','Hablar mal de ella'] },
+    { ico:'🎂', historia:'A Mario no lo invitaron al cumpleaños y se ve triste.', q:'¿Qué harías?',
+      a:'Acompañarlo y planear algo divertido', w:['Contarle lo divertido del cumpleaños','Reírme','No decir nada'] },
+  ],
+};
+
+function escogerBanco() {
+  if (MODO.includes('que harias') || MODO.includes('haria')) return BANCOS.que_harias;
+  if (MODO.includes('saludar')) return BANCOS.saludar;
+  if (MODO.includes('ayuda') || MODO.includes('pedir')) return BANCOS.pedir_ayuda;
+  if (MODO.includes('music')) return BANCOS.musica_emo;
+  if (MODO.includes('conflict')) return BANCOS.conflictos;
+  if (MODO.includes('empat')) return BANCOS.empatia;
+  if (MODO.includes('reconoce') || MODO.includes('emocion')) return BANCOS.emociones;
+  return BANCOS.emociones;
+}
+
+const banco = escogerBanco();
+
+function siguiente() {
+  if (idx >= TOTAL) return endGame();
+  let intentos = 0;
+  let p;
+  do {
+    p = pick(banco);
+    intentos++;
+  } while (vistas.has(p.q + p.ico) && intentos < 30);
+  vistas.add(p.q + p.ico);
+
+  document.getElementById('ico').textContent = p.ico || '💭';
+  document.getElementById('q').textContent = p.q;
+
+  const hist = document.getElementById('historia');
+  if (p.historia) {
+    hist.textContent = p.historia;
+    hist.style.display = 'block';
+  } else {
+    hist.style.display = 'none';
+  }
+
+  const fb = document.getElementById('fb');
+  fb.textContent = ''; fb.className = '';
+  document.getElementById('escena').classList.remove('flash-correct','flash-wrong');
+
+  const optsEl = document.getElementById('opts');
+  optsEl.innerHTML = '';
+  shuf([p.a, ...p.w]).forEach(o => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.textContent = o;
+    btn.onclick = () => onPick(btn, o, p);
+    optsEl.appendChild(btn);
+  });
+
+  document.getElementById('hud-fill').style.width = (idx / TOTAL * 100) + '%';
+}
+
+function onPick(btn, opt, p) {
+  document.querySelectorAll('.opt').forEach(b => b.classList.add('disabled'));
+  if (opt === p.a) {
+    btn.classList.add('correct');
+    aciertos++; streak++; best = Math.max(best, streak);
+    const ganados = 10 + Math.min(streak, 5) * 2;
+    scoreUI += ganados;
+    document.getElementById('score').textContent = scoreUI;
+    document.getElementById('streak').textContent = streak;
+    document.getElementById('escena').classList.add('flash-correct');
+    flyReward(btn, `+${ganados}`);
+    const fb = document.getElementById('fb');
+    fb.textContent = streak >= 3 ? `¡${streak} muestras de empatía! 💖` : '¡Qué buena elección! 💖';
+    fb.className = 'ok';
+  } else {
+    btn.classList.add('wrong');
+    streak = 0;
+    document.getElementById('streak').textContent = 0;
+    document.getElementById('escena').classList.add('flash-wrong');
+    document.querySelectorAll('.opt').forEach(b => {
+      if (b.textContent === p.a) b.classList.add('correct');
+    });
+    const fb = document.getElementById('fb');
+    fb.textContent = `Una mejor opción es: "${p.a}"`;
+    fb.className = 'err';
+  }
+  // Reportar respuesta en tiempo real al host C#
+  if (window.chrome && window.chrome.webview) {
+    window.chrome.webview.postMessage(JSON.stringify({
+      tipo: 'respuesta',
+      correcto: opt === p.a,
+      pregunta: p.q || '',
+      preguntaIdx: idx
+    }));
+  }
+
+  idx++;
+  setTimeout(siguiente, opt === p.a ? 1000 : 1800);
+}
+
+function flyReward(fromEl, text) {
+  const rect = fromEl.getBoundingClientRect();
+  const el = document.createElement('div');
+  el.className = 'reward';
+  el.textContent = text;
+  el.style.left = (rect.left + rect.width/2 - 20) + 'px';
+  el.style.top = rect.top + 'px';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1000);
+}
+
+function endGame() {
+  const pct = Math.round((aciertos / TOTAL) * 100);
+  const medal = pct >= 90 ? '💖' : pct >= 70 ? '🌟' : pct >= 50 ? '🌈' : pct >= 30 ? '✨' : '🌱';
+  const title = pct >= 90 ? '¡Tienes un gran corazón!' : pct >= 70 ? '¡Muy empático!' : pct >= 50 ? '¡Buen trabajo!' : '¡Sigue creciendo!';
+  document.getElementById('medal').textContent = medal;
+  document.getElementById('title').textContent = title;
+  document.getElementById('finalPct').textContent = pct + '%';
+  document.getElementById('summary').innerHTML =
+    `${aciertos} de ${TOTAL} respuestas empáticas<br>Mejor racha: <b style="color:var(--coral)">${best}</b>`;
+  document.getElementById('overlay').classList.add('show');
+  document.getElementById('hud-fill').style.width = '100%';
+  window._finalScore = pct;
+}
+
+function finish() {
+  if (window.chrome && window.chrome.webview)
+    window.chrome.webview.postMessage(JSON.stringify({ score: window._finalScore || 0 }));
+}
+
+siguiente();
+</script>
+</body>
+</html>

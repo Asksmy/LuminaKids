@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Arrastra y Clasifica</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; font-family: 'Segoe UI', sans-serif; }
+  body {
+    background: linear-gradient(135deg, #E0F7FA 0%, #FFF8E7 100%);
+    color: #2C3E50;
+    display: flex; flex-direction: column;
+  }
+  #hud {
+    padding: 18px 30px;
+    display: flex; justify-content: space-between; align-items: center;
+    background: rgba(255,255,255,0.7); backdrop-filter: blur(10px);
+    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+  }
+  #titulo { font-size: 22px; font-weight: 800; color: #FF9F7A; }
+  .chip {
+    background: white; padding: 10px 20px; border-radius: 30px;
+    font-weight: 800; font-size: 16px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+  }
+  #zona { flex: 1; display: flex; flex-direction: column; gap: 25px; padding: 25px; align-items: center; }
+  #categorias { display: flex; gap: 20px; width: 100%; max-width: 1100px; }
+  .categoria {
+    flex: 1;
+    background: white; border-radius: 20px; padding: 18px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+    min-height: 180px;
+    border: 4px dashed transparent;
+    transition: all 0.2s;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .categoria.over { border-color: #27AE60; transform: scale(1.03); background: rgba(39,174,96,0.05); }
+  .cat-titulo { font-size: 17px; font-weight: 800; margin-bottom: 5px; display: flex; align-items: center; gap: 8px; }
+  .cat-icono { font-size: 32px; }
+  .cat-items { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; }
+  .cat-item-placed {
+    font-size: 32px;
+    animation: pop 0.4s ease;
+  }
+  @keyframes pop { 0% { transform: scale(0); } 60% { transform: scale(1.3); } 100% { transform: scale(1); } }
+
+  #pool {
+    background: white; border-radius: 20px; padding: 20px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+    display: flex; gap: 12px; flex-wrap: wrap; justify-content: center;
+    max-width: 1100px; width: 100%;
+  }
+  .pool-item {
+    width: 80px; height: 80px;
+    background: #F8F9FA; border-radius: 15px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 42px;
+    cursor: grab; transition: all 0.15s;
+    border: 3px solid white;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  }
+  .pool-item:hover { transform: translateY(-5px); box-shadow: 0 8px 20px rgba(0,0,0,0.15); }
+  .pool-item:active { cursor: grabbing; }
+  .pool-item.used { display: none; }
+
+  #overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,0,0,0.85); backdrop-filter: blur(20px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 50; text-align: center; padding: 20px; color: white;
+  }
+  #overlay h1 { font-size: 52px; background: linear-gradient(135deg, #F4D03F, #FF9F7A); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 18px; }
+  #overlay p { font-size: 19px; opacity: 0.85; max-width: 520px; margin-bottom: 25px; line-height: 1.5; }
+  #overlay button {
+    padding: 18px 50px; font-size: 22px; font-weight: 800;
+    background: linear-gradient(135deg, #F4D03F, #F8B739);
+    color: #2C3E50; border: none; border-radius: 50px; cursor: pointer;
+    box-shadow: 0 10px 30px rgba(244,208,63,0.4);
+  }
+</style>
+</head>
+<body>
+<div id="hud">
+  <div id="titulo">Ronda <span id="ronda">1</span>: <span id="reto">Clasifica los elementos</span></div>
+  <div class="chip">✅ <span id="aciertos">0</span>/<span id="total">0</span></div>
+  <div class="chip">⭐ <span id="puntos">0</span></div>
+</div>
+<div id="zona">
+  <div id="categorias"></div>
+  <div id="pool"></div>
+</div>
+<div id="overlay">
+  <h1>🎯 Arrastra y Clasifica</h1>
+  <p>Arrastra cada elemento al <b>grupo correcto</b>. Comenzarás clasificando animales, luego frutas, ropa y más. Aprende observando dónde pertenece cada cosa.</p>
+  <button onclick="iniciar()">¡Comenzar!</button>
+</div>
+
+<script>
+const RONDAS = [
+  {
+    reto: 'Anímales: ¿Dónde viven?',
+    categorias: [
+      { nombre: 'Mar', icono: '🌊', color: '#85C1E9' },
+      { nombre: 'Tierra', icono: '🌳', color: '#27AE60' },
+      { nombre: 'Aire', icono: '☁️', color: '#F4D03F' }
+    ],
+    items: [
+      { emoji: '🐠', cat: 0 }, { emoji: '🐬', cat: 0 }, { emoji: '🦈', cat: 0 }, { emoji: '🐙', cat: 0 },
+      { emoji: '🐶', cat: 1 }, { emoji: '🐱', cat: 1 }, { emoji: '🐴', cat: 1 }, { emoji: '🐘', cat: 1 },
+      { emoji: '🦅', cat: 2 }, { emoji: '🦋', cat: 2 }, { emoji: '🐝', cat: 2 }
+    ]
+  },
+  {
+    reto: 'Comida: Frutas vs Verduras',
+    categorias: [
+      { nombre: 'Frutas', icono: '🍎', color: '#E74C3C' },
+      { nombre: 'Verduras', icono: '🥦', color: '#27AE60' }
+    ],
+    items: [
+      { emoji: '🍎', cat: 0 }, { emoji: '🍌', cat: 0 }, { emoji: '🍊', cat: 0 }, { emoji: '🍓', cat: 0 }, { emoji: '🍇', cat: 0 },
+      { emoji: '🥕', cat: 1 }, { emoji: '🥦', cat: 1 }, { emoji: '🥬', cat: 1 }, { emoji: '🌽', cat: 1 }, { emoji: '🥔', cat: 1 }
+    ]
+  },
+  {
+    reto: 'Objetos: ¿Dónde van?',
+    categorias: [
+      { nombre: 'Cocina', icono: '🍳', color: '#FF9F7A' },
+      { nombre: 'Baño', icono: '🚿', color: '#85C1E9' },
+      { nombre: 'Escuela', icono: '🎒', color: '#F4D03F' }
+    ],
+    items: [
+      { emoji: '🍳', cat: 0 }, { emoji: '🥄', cat: 0 }, { emoji: '🍽️', cat: 0 },
+      { emoji: '🧼', cat: 1 }, { emoji: '🧴', cat: 1 }, { emoji: '🚿', cat: 1 }, { emoji: '🪥', cat: 1 },
+      { emoji: '📚', cat: 2 }, { emoji: '✏️', cat: 2 }, { emoji: '🎒', cat: 2 }, { emoji: '📐', cat: 2 }
+    ]
+  }
+];
+
+let ronda = 0;
+let puntos = 0;
+let aciertos = 0;
+let total = 0;
+
+function iniciar() {
+  document.getElementById('overlay').style.display = 'none';
+  ronda = 0; puntos = 0;
+  cargarRonda();
+}
+
+function cargarRonda() {
+  if (ronda >= RONDAS.length) return finalizar();
+  const R = RONDAS[ronda];
+  document.getElementById('ronda').textContent = ronda + 1;
+  document.getElementById('reto').textContent = R.reto;
+  aciertos = 0;
+  total = R.items.length;
+  document.getElementById('total').textContent = total;
+  document.getElementById('aciertos').textContent = 0;
+
+  const cats = document.getElementById('categorias');
+  cats.innerHTML = '';
+  R.categorias.forEach((c, i) => {
+    const d = document.createElement('div');
+    d.className = 'categoria';
+    d.style.borderTopColor = c.color;
+    d.dataset.idx = i;
+    d.innerHTML = `<div class="cat-titulo" style="color:${c.color}"><span class="cat-icono">${c.icono}</span> ${c.nombre}</div><div class="cat-items"></div>`;
+    d.addEventListener('dragover', e => { e.preventDefault(); d.classList.add('over'); });
+    d.addEventListener('dragleave', () => d.classList.remove('over'));
+    d.addEventListener('drop', e => {
+      e.preventDefault(); d.classList.remove('over');
+      const itemIdx = parseInt(e.dataTransfer.getData('idx'));
+      const correctCat = R.items[itemIdx].cat;
+      if (correctCat === i) {
+        aciertos++;
+        puntos += 10;
+        document.getElementById('aciertos').textContent = aciertos;
+        document.getElementById('puntos').textContent = puntos;
+        const span = document.createElement('span');
+        span.className = 'cat-item-placed';
+        span.textContent = R.items[itemIdx].emoji;
+        d.querySelector('.cat-items').appendChild(span);
+        window._draggedPool && window._draggedPool.classList.add('used');
+        if (aciertos === total) setTimeout(() => { ronda++; cargarRonda(); }, 900);
+      } else {
+        puntos = Math.max(0, puntos - 3);
+        document.getElementById('puntos').textContent = puntos;
+        d.animate([{transform:'scale(1)'},{transform:'scale(0.95) rotate(-2deg)'},{transform:'scale(1.02) rotate(2deg)'},{transform:'scale(1)'}], {duration:300});
+      }
+    });
+    cats.appendChild(d);
+  });
+
+  const pool = document.getElementById('pool');
+  pool.innerHTML = '';
+  // Mezcla
+  const orden = [...Array(R.items.length).keys()];
+  for (let i = orden.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [orden[i],orden[j]]=[orden[j],orden[i]]; }
+  orden.forEach(idx => {
+    const item = document.createElement('div');
+    item.className = 'pool-item';
+    item.textContent = R.items[idx].emoji;
+    item.draggable = true;
+    item.addEventListener('dragstart', e => {
+      e.dataTransfer.setData('idx', idx);
+      window._draggedPool = item;
+    });
+    pool.appendChild(item);
+  });
+}
+
+function finalizar() {
+  const maxPuntos = RONDAS.reduce((a,r) => a + r.items.length * 10, 0);
+  const score = Math.min(100, Math.round((puntos / maxPuntos) * 100));
+  const overlay = document.getElementById('overlay');
+  overlay.innerHTML = `
+    <h1>🎯 ¡Excelente clasificador!</h1>
+    <p>Completaste <b>${RONDAS.length} rondas</b> de clasificación.</p>
+    <p style="font-size:28px;color:#F4D03F;">Puntaje: <b>${score}</b>/100</p>
+  `;
+  overlay.style.display = 'flex';
+  setTimeout(() => {
+    if (window.chrome && window.chrome.webview) {
+      window.chrome.webview.postMessage(JSON.stringify({ score }));
+    }
+  }, 2500);
+}
+</script>
+</body>
+</html>

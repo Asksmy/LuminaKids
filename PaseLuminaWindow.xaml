@@ -1,0 +1,670 @@
+<Window x:Class="LuminaKids.PaseLuminaWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ctrl="clr-namespace:LuminaKids.Controls"
+        Title="Star Pass — Lumina Kids" Height="740" Width="1200"
+        WindowStartupLocation="CenterOwner"
+        WindowStyle="None"
+        AllowsTransparency="False"
+        ResizeMode="CanResize"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display"
+        Background="#0A1330">
+    <!--
+        NOTA DE RENDIMIENTO:
+        Antes la ventana tenía AllowsTransparency="True" + WindowStyle="None"
+        para conseguir las esquinas redondeadas. Pero AllowsTransparency
+        deshabilita la aceleración por hardware del Window completo en WPF:
+        TODO el renderizado pasa a CPU, incluido el StarFieldCanvas. Con 20
+        cards + scroll horizontal + radial gradients, eso provocaba el lag
+        que se sentía al abrir el Pase. Sacrificamos las esquinas redondeadas
+        del frame externo (que igual quedaban tapadas por la barra de
+        Windows) a cambio de un Pase MUCHO más fluido.
+    -->
+    <!-- ... -->
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolVis"/>
+
+        <!-- Gradiente océano-noche para el fondo -->
+        <LinearGradientBrush x:Key="GradOceano" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#0A1330" Offset="0"/>
+            <GradientStop Color="#142B5C" Offset="0.45"/>
+            <GradientStop Color="#1E3A6E" Offset="1"/>
+        </LinearGradientBrush>
+
+        <LinearGradientBrush x:Key="GradDoradoAcento" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#FFE680" Offset="0"/>
+            <GradientStop Color="#F8B739" Offset="1"/>
+        </LinearGradientBrush>
+
+        <!-- Botón primario -->
+        <Style TargetType="Button" x:Key="PrimaryButton">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Padding" Value="12,7"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="10" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Opacity" Value="0.88"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="bd" Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Tab toggle button -->
+        <Style TargetType="RadioButton" x:Key="TabBtn">
+            <Setter Property="Foreground" Value="#9FB8DA"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="18,9"/>
+            <Setter Property="Margin" Value="0,0,8,0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}"
+                                CornerRadius="11" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#22FFFFFF"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{StaticResource GradDoradoAcento}"/>
+                                <Setter Property="Foreground" Value="#3A2700"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="ScrollBar">
+            <Setter Property="Height" Value="8"/>
+            <Setter Property="Background" Value="#11FFFFFF"/>
+        </Style>
+
+        <!-- ===== Dark ComboBox para "Elige tu mascota" ===== -->
+        <Style x:Key="DarkComboStyle" TargetType="ComboBox">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="ItemContainerStyle">
+                <Setter.Value>
+                    <Style TargetType="ComboBoxItem">
+                        <Setter Property="Foreground" Value="White"/>
+                        <Setter Property="Background" Value="Transparent"/>
+                        <Setter Property="Padding" Value="10,7"/>
+                        <Setter Property="FontSize" Value="13"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ComboBoxItem">
+                                    <Border x:Name="bd" Background="{TemplateBinding Background}"
+                                            CornerRadius="6" Padding="{TemplateBinding Padding}" Margin="2,1">
+                                        <ContentPresenter/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsHighlighted" Value="True">
+                                            <Setter TargetName="bd" Property="Background" Value="#2A4B8C"/>
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="bd" Property="Background" Value="#1E3A6E"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <Border x:Name="bd" Background="#1A2F5A" CornerRadius="9"
+                                    BorderBrush="#3B5FA0" BorderThickness="1.5">
+                                <Grid Margin="10,6,8,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="18"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ContentPresenter Grid.Column="0"
+                                                      Content="{TemplateBinding SelectionBoxItem}"
+                                                      ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                                      VerticalAlignment="Center"
+                                                      TextBlock.Foreground="White"/>
+                                    <TextBlock Grid.Column="1" Text="▾" Foreground="#FFE680"
+                                               FontSize="11" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                </Grid>
+                            </Border>
+                            <ToggleButton x:Name="PART_ToggleButton" Background="Transparent"
+                                          BorderThickness="0" Focusable="False" ClickMode="Press"
+                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border Background="Transparent"/>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <Popup x:Name="PART_Popup"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}"
+                                   Placement="Bottom" AllowsTransparency="True"
+                                   Focusable="False" PopupAnimation="Fade">
+                                <Border Background="#0F1E42" CornerRadius="9" Padding="4"
+                                        BorderBrush="#3B5FA0" BorderThickness="1.5"
+                                        MinWidth="{TemplateBinding ActualWidth}">
+                                    <Border.Effect>
+                                        <DropShadowEffect Color="#000" Opacity="0.55" BlurRadius="14" ShadowDepth="4"/>
+                                    </Border.Effect>
+                                    <ScrollViewer MaxHeight="180" VerticalScrollBarVisibility="Auto">
+                                        <ItemsPresenter/>
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="BorderBrush" Value="#FFE680"/>
+                            </Trigger>
+                            <Trigger Property="IsDropDownOpen" Value="True">
+                                <Setter TargetName="bd" Property="BorderBrush" Value="#FFE680"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border Background="{StaticResource GradOceano}" BorderBrush="#3B5FA0" BorderThickness="1.5" CornerRadius="0" ClipToBounds="True">
+    <Grid ClipToBounds="True">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="40"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- CUSTOM TITLE BAR -->
+        <Grid Grid.Row="0" Background="#0A0A1A" MouseDown="TitleBar_MouseDown">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal" Margin="14,0,0,0">
+                <TextBlock Text="✨" FontFamily="Segoe UI Emoji" FontSize="16" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <TextBlock Text="Star Pass — Lumina Kids" FontSize="12" FontWeight="SemiBold" Foreground="#9BA1D2" VerticalAlignment="Center"/>
+            </StackPanel>
+            
+            <StackPanel Grid.Column="2" Orientation="Horizontal">
+                <Button Width="46" Background="Transparent" BorderThickness="0" Foreground="#9BA1D2" FontSize="14" Cursor="Hand" Click="BtnMinimize_Click">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="bg" Background="{TemplateBinding Background}">
+                                <TextBlock Text="─" FontFamily="Segoe UI" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bg" Property="Background" Value="#20FFFFFF"/><Setter Property="Foreground" Value="White"/></Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+                <Button Width="46" Background="Transparent" BorderThickness="0" Foreground="#9BA1D2" FontSize="12" Cursor="Hand" Click="BtnCloseWindow_Click">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="bg" Background="{TemplateBinding Background}">
+                                <TextBlock Text="✕" FontFamily="Segoe UI" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bg" Property="Background" Value="#E81123"/><Setter Property="Foreground" Value="White"/></Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <Grid Grid.Row="1">
+            <!-- ===== Fondo animado: estrellas + fugaces ===== -->
+            <ctrl:StarFieldCanvas BackgroundBrush="Transparent" StarColor="#B8D4F0"
+                                  StarCount="35" ShootingStarsEnabled="True"/>
+
+            <!-- Auras decorativas removidas: eran RadialGradientBrush de 500px y 420px
+                 que se renderizan en CPU. Ahorra mucho frame-time. -->
+
+            <!-- ===== Layout ===== -->
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- ============ HEADER ============ -->
+                <Grid Margin="38,28,38,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="🌊" FontSize="32" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                            <TextBlock Text="Star Pass" FontSize="34" FontWeight="Black" Foreground="White"/>
+                        </StackPanel>
+                        <TextBlock Text="Avanza por el camino estelar y reclama recompensas exclusivas"
+                                   FontSize="13" Foreground="#9FB8DA" Margin="3,4,0,0"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,18,0">
+                        <TextBlock Text="Nivel:" FontSize="13" Foreground="#9FB8DA"
+                                   Margin="0,0,10,0" VerticalAlignment="Center"/>
+                        <Border CornerRadius="14" Padding="18,8" Background="{StaticResource GradDoradoAcento}">
+                            <Border.Effect>
+                                <DropShadowEffect Color="#F8B739" Opacity="0.55" BlurRadius="14" ShadowDepth="0"/>
+                            </Border.Effect>
+                            <TextBlock x:Name="TxtNivelActual" Text="Nivel 1" FontSize="16" FontWeight="Black" Foreground="#3A2700"/>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- Botón ✕ removido: la X de la barra de Windows ya cumple esa función. -->
+                </Grid>
+
+                <!-- ============ TABS ============ -->
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="38,20,38,0">
+                    <RadioButton x:Name="TabCamino" Content="🌌  Camino"
+                                 Style="{StaticResource TabBtn}" IsChecked="True"
+                                 Checked="TabCamino_Checked"/>
+                    <RadioButton x:Name="TabInventario" Content="🎒  Inventario"
+                                 Style="{StaticResource TabBtn}"
+                                 Checked="TabInventario_Checked"/>
+                </StackPanel>
+
+                <!-- ============ PANEL MASCOTA (solo visible en Camino) ============ -->
+                <Border x:Name="PanelMascota" Grid.Row="2" Margin="38,18,38,12"
+                        CornerRadius="18" Padding="24,18">
+                    <Border.Background>
+                        <SolidColorBrush Color="#1B2F5A" Opacity="0.85"/>
+                    </Border.Background>
+                    <Border.Effect><DropShadowEffect Color="#000" Opacity="0.2" BlurRadius="16" ShadowDepth="4"/></Border.Effect>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Grid Width="84" Height="84" Margin="0,0,22,0">
+                            <Ellipse Width="84" Height="84" Opacity="0.4">
+                                <Ellipse.Fill>
+                                    <RadialGradientBrush>
+                                        <GradientStop Color="#5DADE2" Offset="0"/>
+                                        <GradientStop Color="#005DADE2" Offset="1"/>
+                                    </RadialGradientBrush>
+                                </Ellipse.Fill>
+                            </Ellipse>
+                            <Border Width="74" Height="74" CornerRadius="37"
+                                    Background="#0F2147" BorderBrush="#F8B739" BorderThickness="3"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock x:Name="TxtMascotaEmoji" Text="🥚" FontSize="40"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                        </Grid>
+
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                <TextBlock x:Name="TxtMascotaNombre" Text="Tu Mascota"
+                                           FontSize="19" FontWeight="Bold" Foreground="White"/>
+                                <Border x:Name="BadgeTipo" Background="#3A5A8C" CornerRadius="10"
+                                        Padding="10,3" Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock x:Name="TxtMascotaTipo" Text="Dragón"
+                                               FontSize="11" FontWeight="Bold" Foreground="#FFE680"/>
+                                </Border>
+                            </StackPanel>
+                            <TextBlock x:Name="TxtMascotaEstado"
+                                       Text="Etapa: Huevo · Eclosiona en Nivel 5"
+                                       FontSize="12" Foreground="#9FB8DA"/>
+
+                            <Grid Width="360" Margin="0,12,0,0" HorizontalAlignment="Left">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Height="10" Background="#0F2147" CornerRadius="5">
+                                    <Border x:Name="BarXpMascota" HorizontalAlignment="Left" Width="0"
+                                            Background="{StaticResource GradDoradoAcento}" CornerRadius="5"/>
+                                </Border>
+                                <TextBlock x:Name="TxtXpMascota" Grid.Column="1" Text="0 XP"
+                                           FontSize="11" FontWeight="Bold" Foreground="#FFE680"
+                                           Margin="12,0,0,0" VerticalAlignment="Center"/>
+                            </Grid>
+                        </StackPanel>
+
+                        <!-- Panel Última Actividad (BUG #1 Fix) -->
+                        <Border x:Name="PanelUltimaActividad" Grid.Column="2" Background="#11FFFFFF" BorderBrush="#22FFFFFF" BorderThickness="1.5" CornerRadius="14" Padding="16,10" Margin="0,0,24,0" VerticalAlignment="Center" Visibility="Collapsed">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="🎯" FontSize="22" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="ÚLTIMA ACTIVIDAD" FontSize="9" FontWeight="Black" Foreground="#9FB8DA" Margin="0,0,0,2"/>
+                                    <TextBlock x:Name="TxtUltimaActividadNombre" Text="Patrones Avanzados" FontSize="13" FontWeight="Bold" Foreground="White"/>
+                                    <TextBlock x:Name="TxtUltimaActividadFecha" Text="Completo el 19/05/2026" FontSize="10.5" Foreground="#7E94B8"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <StackPanel Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Right">
+                            <TextBlock Text="Elige tu mascota" FontSize="10" Foreground="#9FB8DA"
+                                       HorizontalAlignment="Right" Margin="0,0,0,4"/>
+                            <ComboBox x:Name="CmbTipoMascota" Width="150" Height="38"
+                                      SelectedIndex="0"
+                                      SelectionChanged="CmbTipoMascota_Changed"
+                                      Style="{StaticResource DarkComboStyle}">
+                                <ComboBoxItem Content="🐉 Dragón"/>
+                                <ComboBoxItem Content="🦉 Búho"/>
+                                <ComboBoxItem Content="🤖 Robot"/>
+                            </ComboBox>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- ============ ÁREA CENTRAL (intercambia entre Camino e Inventario) ============ -->
+                <Grid Grid.Row="3">
+
+                    <!-- ====== VISTA: CAMINO (horizontal scroll, 20 niveles) ====== -->
+                    <Grid x:Name="VistaCamino">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Encabezado del camino + progreso global -->
+                        <Grid Margin="38,4,38,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="🌌 Camino Estelar · 20 Niveles" FontSize="14"
+                                       FontWeight="Bold" Foreground="White"/>
+                            <TextBlock x:Name="TxtProgresoGlobal" Grid.Column="1"
+                                       Text="0 / 20 niveles reclamados"
+                                       FontSize="12" Foreground="#9FB8DA"/>
+                        </Grid>
+
+                        <!-- ScrollViewer horizontal -->
+                        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto"
+                                      VerticalScrollBarVisibility="Disabled" Padding="38,4,38,12">
+                            <Grid>
+                                <!-- Línea conectora (debajo de las cards, alineada al centro del badge nivel) -->
+                                <Canvas Height="6" Margin="76,32,76,0"
+                                        HorizontalAlignment="Stretch" VerticalAlignment="Top"
+                                        IsHitTestVisible="False" Panel.ZIndex="0">
+                                    <ItemsControl x:Name="PanelBarraConectores">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center"/>
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Width="150" Height="6"
+                                                        Background="{Binding ColorLinea}" CornerRadius="3"
+                                                        Visibility="{Binding MostrarLinea, Converter={StaticResource BoolVis}}"/>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Canvas>
+
+                                <!-- Cards de niveles -->
+                                <ItemsControl x:Name="PanelNiveles" Panel.ZIndex="1">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Top"/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,0,18,0" HorizontalAlignment="Center" Width="132">
+
+                                                <!-- Badge del nivel arriba -->
+                                                <Border CornerRadius="9" Padding="10,3" HorizontalAlignment="Center"
+                                                        Background="{Binding ColorBoton}" Margin="0,0,0,8">
+                                                    <TextBlock Text="{Binding NivelLabel}" FontSize="11" FontWeight="Black" Foreground="White"/>
+                                                </Border>
+
+                                                <!-- Card -->
+                                                <Border Width="132" Height="170" CornerRadius="16"
+                                                        Background="{Binding ColorFondo}"
+                                                        BorderBrush="{Binding ColorBorde}" BorderThickness="2.5"
+                                                        Padding="12">
+                                                    <Grid>
+                                                        <Grid.RowDefinitions>
+                                                            <RowDefinition Height="Auto"/>
+                                                            <RowDefinition Height="*"/>
+                                                            <RowDefinition Height="Auto"/>
+                                                        </Grid.RowDefinitions>
+
+                                                        <Border Grid.Row="0" CornerRadius="8" Padding="7,2"
+                                                                Background="{Binding ColorBadge}" HorizontalAlignment="Left"
+                                                                Margin="0,0,0,6">
+                                                            <TextBlock Text="{Binding CategoriaTexto}" FontSize="9"
+                                                                       FontWeight="Bold" Foreground="White"/>
+                                                        </Border>
+
+                                                        <Grid Grid.Row="1">
+                                                            <TextBlock Text="{Binding Icono}" FontSize="42"
+                                                                       HorizontalAlignment="Center"
+                                                                       VerticalAlignment="Center"/>
+                                                            <Border CornerRadius="20" Background="#A0000000"
+                                                                    Visibility="{Binding LockVisibility}">
+                                                                <TextBlock Text="🔒" FontSize="26"
+                                                                           HorizontalAlignment="Center"
+                                                                           VerticalAlignment="Center"/>
+                                                            </Border>
+                                                        </Grid>
+
+                                                        <TextBlock Grid.Row="2" Text="{Binding RecompensaTexto}"
+                                                                   FontSize="10.5" FontWeight="Bold"
+                                                                   Foreground="{Binding ColorTextoTitulo}"
+                                                                   HorizontalAlignment="Center"
+                                                                   TextAlignment="Center" TextWrapping="Wrap"/>
+                                                    </Grid>
+                                                </Border>
+
+                                                <Button Content="{Binding EstadoTexto}" Style="{StaticResource PrimaryButton}"
+                                                        Margin="0,10,0,0" Width="118" Height="34"
+                                                        IsEnabled="{Binding PuedeReclamar}"
+                                                        Background="{Binding ColorBoton}"
+                                                        Click="BtnReclamar_Click" DataContext="{Binding}"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Grid>
+                        </ScrollViewer>
+                    </Grid>
+
+                    <!-- ====== VISTA: INVENTARIO ====== -->
+                    <Grid x:Name="VistaInventario" Visibility="Collapsed">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="38,12,38,12">
+                            <StackPanel>
+                                <TextBlock Text="🎒 Tu Inventario del Pase" FontSize="20" FontWeight="Bold"
+                                           Foreground="White" Margin="0,0,0,4"/>
+                                <TextBlock Text="Solo se muestran las recompensas que ya desbloqueaste. Equipa la que quieras usar."
+                                           FontSize="12" Foreground="#9FB8DA" Margin="0,0,0,18"/>
+
+                                <!-- Avatares -->
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                    <TextBlock Text="👤" FontSize="16" Margin="0,0,8,0"/>
+                                    <TextBlock Text="Avatares Exclusivos" FontSize="14" FontWeight="Bold" Foreground="White"/>
+                                </StackPanel>
+                                <ItemsControl x:Name="PanelInvAvatares" Margin="0,0,0,22">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel Orientation="Horizontal"/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Width="118" Height="160" CornerRadius="14"
+                                                    Background="#1B2F5A" BorderBrush="{Binding BorderColor}"
+                                                    BorderThickness="2.5" Margin="0,0,12,12" Padding="10"
+                                                    >
+                                                <Grid>
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="*"/>
+                                                        <RowDefinition Height="Auto"/>
+                                                        <RowDefinition Height="Auto"/>
+                                                    </Grid.RowDefinitions>
+                                                    <TextBlock Grid.Row="0" Text="{Binding Icono}" FontSize="46"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    <TextBlock Grid.Row="1" Text="{Binding Nombre}" FontSize="11"
+                                                               FontWeight="Bold" Foreground="White"
+                                                               HorizontalAlignment="Center" TextAlignment="Center"
+                                                               TextWrapping="Wrap" Margin="0,4,0,8"/>
+                                                    <Button Grid.Row="2" Content="{Binding BtnTexto}"
+                                                            Style="{StaticResource PrimaryButton}"
+                                                            Background="{Binding BtnColor}" Width="98" Height="28" FontSize="11"
+                                                            Tag="{Binding Id}" Click="BtnEquiparAvatar_Click"
+                                                            IsEnabled="{Binding PuedeEquipar}"/>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock x:Name="TxtSinAvatares" Text="Aún no has desbloqueado avatares exclusivos."
+                                           FontSize="12" Foreground="#7E94B8" Margin="0,0,0,18" Visibility="Collapsed"/>
+
+                                <!-- Títulos -->
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                    <TextBlock Text="👑" FontSize="16" Margin="0,0,8,0"/>
+                                    <TextBlock Text="Títulos Exclusivos" FontSize="14" FontWeight="Bold" Foreground="White"/>
+                                </StackPanel>
+                                <ItemsControl x:Name="PanelInvTitulos" Margin="0,0,0,22">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel Orientation="Horizontal"/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border CornerRadius="14" Background="#1B2F5A"
+                                                    BorderBrush="{Binding BorderColor}" BorderThickness="2.5"
+                                                    Padding="14,12" Margin="0,0,12,12" MinWidth="180"
+                                                    >
+                                                <StackPanel>
+                                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                                        <TextBlock Text="{Binding Icono}" FontSize="18" Margin="0,0,8,0"/>
+                                                        <TextBlock Text="{Binding Nombre}" FontSize="13" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                    <Button Content="{Binding BtnTexto}"
+                                                            Style="{StaticResource PrimaryButton}"
+                                                            Background="{Binding BtnColor}" Height="28" FontSize="11"
+                                                            Tag="{Binding Id}" Click="BtnEquiparTitulo_Click"
+                                                            IsEnabled="{Binding PuedeEquipar}"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock x:Name="TxtSinTitulos" Text="Aún no has desbloqueado títulos exclusivos."
+                                           FontSize="12" Foreground="#7E94B8" Margin="0,0,0,18" Visibility="Collapsed"/>
+
+                                <!-- Temas -->
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                    <TextBlock Text="🎨" FontSize="16" Margin="0,0,8,0"/>
+                                    <TextBlock Text="Temas Exclusivos" FontSize="14" FontWeight="Bold" Foreground="White"/>
+                                </StackPanel>
+                                <ItemsControl x:Name="PanelInvTemas" Margin="0,0,0,22">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel Orientation="Horizontal"/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Width="135" Height="155" CornerRadius="14"
+                                                    BorderBrush="{Binding BorderColor}" BorderThickness="2.5"
+                                                    Margin="0,0,12,12" Padding="0"
+                                                    >
+                                                <Border.Background>
+                                                    <SolidColorBrush Color="#1B2F5A"/>
+                                                </Border.Background>
+                                                <Grid>
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="56"/>
+                                                        <RowDefinition Height="*"/>
+                                                    </Grid.RowDefinitions>
+                                                    <!-- Preview del tema -->
+                                                    <Border Grid.Row="0" CornerRadius="12,12,0,0" Background="{Binding PreviewBrush}"/>
+                                                    <StackPanel Grid.Row="1" Margin="10,8,10,10">
+                                                        <TextBlock Text="{Binding Nombre}" FontSize="12" FontWeight="Bold"
+                                                                   Foreground="White" HorizontalAlignment="Center"
+                                                                   TextAlignment="Center" Margin="0,0,0,6"/>
+                                                        <Button Content="{Binding BtnTexto}"
+                                                                Style="{StaticResource PrimaryButton}"
+                                                                Background="{Binding BtnColor}" Height="26" FontSize="10"
+                                                                Tag="{Binding Id}" Click="BtnEquiparTema_Click"
+                                                                IsEnabled="{Binding PuedeEquipar}"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock x:Name="TxtSinTemas" Text="Aún no has desbloqueado temas exclusivos."
+                                           FontSize="12" Foreground="#7E94B8" Margin="0,0,0,18" Visibility="Collapsed"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+                </Grid>
+
+                <!-- ============ FOOTER ============ -->
+                <Border Grid.Row="4" CornerRadius="0,0,22,22" Padding="38,16">
+                    <Border.Background>
+                        <SolidColorBrush Color="#0A1330" Opacity="0.7"/>
+                    </Border.Background>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="TxtFooterInfo"
+                                   Text="💡 Completa actividades para ganar XP y subir de nivel"
+                                   FontSize="12" Foreground="#9FB8DA" VerticalAlignment="Center"/>
+                        <Border Grid.Column="1" CornerRadius="14" Padding="14,7"
+                                Background="{StaticResource GradDoradoAcento}">
+                            <Border.Effect>
+                                <DropShadowEffect Color="#F8B739" Opacity="0.45" BlurRadius="12" ShadowDepth="0"/>
+                            </Border.Effect>
+                            <TextBlock x:Name="TxtStarPoints" Text="⭐ 0 StarPoints"
+                                       FontSize="14" FontWeight="Bold" Foreground="#3A2700"/>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- Confeti: capa superior, sólo se dispara desde code-behind al reclamar nivel -->
+            <ctrl:ConfettiOverlay x:Name="Confetti" IsHitTestVisible="False"/>
+        </Grid>
+        </Grid>
+    </Border>
+</Window>

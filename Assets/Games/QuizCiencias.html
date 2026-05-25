@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Laboratorio de Ciencias</title>
+<style>
+  :root {
+    --dorado:#F4D03F; --ambar:#F8B739; --coral:#FF9F7A; --celeste:#85C1E9;
+    --exito:#27AE60; --error:#E74C3C; --tinta:#1B2845; --bg1:#0a1929; --bg2:#1c3a5e;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; }
+  body {
+    background: linear-gradient(160deg, var(--bg1), var(--bg2));
+    font-family: 'Segoe UI', sans-serif;
+    color:white; min-height:100vh; display:flex; flex-direction:column;
+    overflow-x:hidden;
+  }
+  #ui {
+    padding:14px 22px; display:flex; justify-content:space-between; align-items:center;
+    background:rgba(0,0,0,0.4); backdrop-filter:blur(8px);
+    border-bottom:2px solid rgba(133,193,233,0.3);
+  }
+  .stat { font-size:17px; font-weight:600; opacity:0.9; }
+  .stat b { color:var(--celeste); font-size:22px; margin-left:6px; }
+  #hud-progress { flex:1; max-width:260px; margin:0 16px; height:10px; background:rgba(255,255,255,0.1); border-radius:5px; overflow:hidden; }
+  #hud-progress > div { height:100%; background:linear-gradient(90deg, var(--celeste), var(--ambar)); border-radius:5px; transition:width 0.5s; width:0%; }
+
+  #stage {
+    flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:20px 16px; gap:16px;
+  }
+
+  /* Pantalla de laboratorio */
+  .lab {
+    background: rgba(255,255,255,0.97);
+    color: var(--tinta);
+    border-radius: 18px;
+    padding: 26px 28px;
+    box-shadow: 0 25px 60px rgba(0,0,0,0.4), 0 0 0 4px rgba(133,193,233,0.15);
+    max-width: 640px; width:100%;
+    animation: pop-in 0.5s cubic-bezier(0.34,1.56,0.64,1);
+    position:relative;
+  }
+  @keyframes pop-in { from { transform:scale(0.85); opacity:0; } to { transform:scale(1); opacity:1; } }
+
+  .lab.flash-correct { animation: glow-good 0.7s; }
+  .lab.flash-wrong { animation: shake 0.4s; }
+  @keyframes glow-good { 50% { box-shadow: 0 0 0 6px var(--exito), 0 25px 60px rgba(0,0,0,0.4); } }
+  @keyframes shake { 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+
+  .badge-tema {
+    display:inline-block; background:var(--celeste); color:white;
+    padding:4px 12px; border-radius:12px; font-size:12px;
+    font-weight:bold; text-transform:uppercase; letter-spacing:1px; margin-bottom:10px;
+  }
+  .pregunta { font-size:24px; font-weight:bold; line-height:1.3; margin-bottom:6px; }
+  .icono-grande {
+    font-size:84px; text-align:center; margin:12px 0;
+    filter: drop-shadow(0 6px 12px rgba(0,0,0,0.15));
+    animation: float 3s ease-in-out infinite;
+  }
+  @keyframes float { 50% { transform:translateY(-8px); } }
+
+  .opciones { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin-top:14px; }
+  .opt {
+    padding:16px; font-size:17px; font-weight:600;
+    background: linear-gradient(135deg, #ecf3ff, #d6e4ff);
+    color:var(--tinta);
+    border:3px solid transparent;
+    border-radius:14px; cursor:pointer; transition:all 0.15s;
+    text-align:center; min-height:60px; display:flex; align-items:center; justify-content:center;
+  }
+  .opt:hover { transform:translateY(-2px); border-color:var(--celeste); box-shadow:0 6px 18px rgba(133,193,233,0.4); }
+  .opt.disabled { pointer-events:none; opacity:0.65; }
+  .opt.correct { background:linear-gradient(135deg, #d4f4d4, #a8e6a8); border-color:var(--exito); color:#1c5e1c; animation: pop 0.3s; }
+  .opt.wrong   { background:linear-gradient(135deg, #fcd4d4, #f4a8a8); border-color:var(--error); color:#7a1c1c; animation: shake 0.35s; }
+  @keyframes pop { 50% { transform:scale(1.06); } }
+
+  #fb { font-size:16px; font-weight:600; min-height:22px; margin-top:14px; text-align:center; }
+  #fb.ok  { color:var(--exito); }
+  #fb.err { color:var(--error); }
+
+  /* Partículas de fondo */
+  .particle {
+    position:fixed; pointer-events:none; opacity:0.2;
+    animation: orbit 14s linear infinite;
+  }
+  @keyframes orbit { from { transform:rotate(0) translateX(100px) rotate(0); } to { transform:rotate(360deg) translateX(100px) rotate(-360deg); } }
+
+  .reward {
+    position:fixed; pointer-events:none; font-size:28px; font-weight:bold;
+    color:var(--celeste); text-shadow:0 2px 8px rgba(0,0,0,0.6);
+    animation: fly-up 1s forwards;
+  }
+  @keyframes fly-up { 0% { transform:translateY(0); opacity:1; } 100% { transform:translateY(-100px) scale(1.4); opacity:0; } }
+
+  #overlay {
+    position:fixed; inset:0; background:rgba(0,0,0,0.9); display:none;
+    flex-direction:column; align-items:center; justify-content:center;
+    z-index:100; padding:20px; text-align:center;
+  }
+  #overlay.show { display:flex; animation: fadeIn 0.4s; }
+  @keyframes fadeIn { from {opacity:0;} to {opacity:1;} }
+  #overlay h1 { font-size:46px; color:var(--celeste); margin-bottom:8px; }
+  #overlay .medal { font-size:80px; margin:10px 0; animation: bounce 1s; }
+  @keyframes bounce { 0%,100% {transform:scale(1);} 50% {transform:scale(1.15);} }
+  #overlay .summary { font-size:20px; margin:12px 0; line-height:1.6; color:#eee; }
+  #overlay .pct { font-size:64px; font-weight:bold; color:var(--ambar); }
+  #btnEnd {
+    margin-top:24px; padding:16px 48px; font-size:20px; font-weight:bold;
+    background:linear-gradient(135deg, var(--celeste), var(--ambar));
+    color:white; border:none; border-radius:24px; cursor:pointer;
+    box-shadow: 0 8px 24px rgba(133,193,233,0.5);
+    transition: transform 0.15s;
+  }
+  #btnEnd:hover { transform:scale(1.05); }
+
+  @media (max-width: 520px) {
+    .pregunta { font-size:20px; }
+    .opt { font-size:14px; padding:12px; min-height:50px; }
+    .icono-grande { font-size:60px; }
+  }
+</style>
+</head>
+<body>
+<div id="ui">
+  <div class="stat">🔬<b id="score">0</b></div>
+  <div id="hud-progress"><div id="hud-fill"></div></div>
+  <div class="stat">🔥<b id="streak">0</b></div>
+</div>
+
+<div id="stage">
+  <div class="lab" id="lab">
+    <div class="badge-tema" id="tema">Ciencias</div>
+    <div class="icono-grande" id="ico">🔬</div>
+    <div class="pregunta" id="q">Cargando...</div>
+    <div class="opciones" id="opts"></div>
+    <div id="fb"></div>
+  </div>
+</div>
+
+<div id="overlay">
+  <div class="medal" id="medal">🏆</div>
+  <h1 id="title">¡Misión Completada!</h1>
+  <div class="pct" id="finalPct">0%</div>
+  <div class="summary" id="summary"></div>
+  <button id="btnEnd" onclick="finish()">Continuar ✓</button>
+</div>
+
+<script>
+'use strict';
+
+const params = new URLSearchParams(location.search);
+const MODO = (params.get('modo') || 'cuerpo').toLowerCase();
+const NIVEL = (params.get('nivel') || '1').toLowerCase();
+let TOTAL = 5;
+if (NIVEL.includes('medio') || NIVEL === '2') TOTAL = 6;
+if (NIVEL.includes('dif') || NIVEL === '3') TOTAL = 7;
+
+let idx = 0, aciertos = 0, streak = 0, best = 0, scoreUI = 0;
+const vistas = new Set();
+
+(function part() {
+  for (let i = 0; i < 6; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.textContent = ['🪐','⭐','🌟','✨','💫','☄️'][i];
+    p.style.fontSize = (20 + Math.random()*20) + 'px';
+    p.style.left = Math.random()*100 + 'vw';
+    p.style.top = Math.random()*100 + 'vh';
+    p.style.animationDelay = (Math.random()*14) + 's';
+    document.body.appendChild(p);
+  }
+})();
+
+function pick(a){return a[Math.floor(Math.random()*a.length)];}
+function shuf(a){return [...a].sort(()=>Math.random()-0.5);}
+
+const BANCOS = {
+  cuerpo: {
+    tema: 'Cuerpo Humano', ico: '🧠',
+    items: [
+      { q: '¿Qué órgano bombea la sangre?', a:'Corazón', w:['Pulmón','Estómago','Hígado'], ico:'❤️' },
+      { q: '¿Cuántos huesos tiene el cuerpo humano adulto?', a:'206', w:['100','310','150'], ico:'🦴' },
+      { q: '¿Qué órgano usamos para pensar?', a:'Cerebro', w:['Corazón','Pulmón','Estómago'], ico:'🧠' },
+      { q: '¿Qué órganos respiran?', a:'Pulmones', w:['Riñones','Hígado','Páncreas'], ico:'🫁' },
+      { q: '¿Qué hay en nuestra boca para masticar?', a:'Dientes', w:['Pelos','Plumas','Escamas'], ico:'🦷' },
+      { q: '¿Qué sentido usamos para escuchar?', a:'Oído', w:['Vista','Tacto','Olfato'], ico:'👂' },
+      { q: '¿Qué órgano filtra la sangre?', a:'Riñón', w:['Pulmón','Corazón','Estómago'], ico:'🫘' },
+      { q: '¿Cuántos sentidos tenemos?', a:'5', w:['3','4','7'], ico:'👁️' },
+      { q: '¿Qué músculo es el más fuerte del cuerpo?', a:'Mandíbula', w:['Bíceps','Pierna','Corazón'], ico:'💪' },
+      { q: '¿Dónde se digiere la comida?', a:'Estómago', w:['Corazón','Cerebro','Pulmones'], ico:'🍽️' },
+      { q: '¿Qué nos protege el cráneo?', a:'El cerebro', w:['El estómago','El corazón','Los pulmones'], ico:'🧠' },
+    ]
+  },
+  sistemaSolar: {
+    tema: 'Sistema Solar', ico: '🪐',
+    items: [
+      { q: '¿Cuál es el planeta más grande?', a:'Júpiter', w:['Saturno','Tierra','Marte'], ico:'🪐' },
+      { q: '¿Qué planeta tiene anillos visibles?', a:'Saturno', w:['Marte','Venus','Mercurio'], ico:'🪐' },
+      { q: '¿En qué planeta vivimos?', a:'Tierra', w:['Marte','Venus','Júpiter'], ico:'🌍' },
+      { q: '¿Cuál es el planeta más cercano al Sol?', a:'Mercurio', w:['Venus','Tierra','Marte'], ico:'☀️' },
+      { q: '¿Qué es el Sol?', a:'Una estrella', w:['Un planeta','Un satélite','Un cometa'], ico:'☀️' },
+      { q: '¿Qué nombre recibe el planeta rojo?', a:'Marte', w:['Venus','Júpiter','Saturno'], ico:'🔴' },
+      { q: '¿Cuántos planetas tiene nuestro sistema solar?', a:'8', w:['7','9','10'], ico:'🪐' },
+      { q: '¿Qué satélite gira alrededor de la Tierra?', a:'La Luna', w:['El Sol','Marte','Venus'], ico:'🌙' },
+      { q: '¿Qué planeta es famoso por sus anillos enormes?', a:'Saturno', w:['Júpiter','Marte','Neptuno'], ico:'💫' },
+      { q: 'La Vía Láctea es una:', a:'Galaxia', w:['Estrella','Planeta','Cometa'], ico:'🌌' },
+    ]
+  },
+  estados_agua: {
+    tema: 'Estados del Agua', ico: '💧',
+    items: [
+      { q: '¿En qué estado está el hielo?', a:'Sólido', w:['Líquido','Gaseoso','Plasma'], ico:'🧊' },
+      { q: '¿En qué estado está el vapor?', a:'Gaseoso', w:['Sólido','Líquido','Plasma'], ico:'💨' },
+      { q: '¿Cuál es el estado del agua del grifo?', a:'Líquido', w:['Sólido','Gas','Vapor'], ico:'🚰' },
+      { q: 'Cuando el agua hierve se convierte en:', a:'Vapor', w:['Hielo','Nieve','Lluvia'], ico:'♨️' },
+      { q: 'El agua que cae como lluvia es:', a:'Líquida', w:['Sólida','Gas','Vapor'], ico:'🌧️' },
+      { q: 'Para hacer hielo el agua debe:', a:'Congelarse', w:['Hervir','Evaporarse','Calentarse'], ico:'❄️' },
+      { q: 'Cuando el agua pasa de líquida a vapor se llama:', a:'Evaporación', w:['Congelación','Fusión','Condensación'], ico:'☁️' },
+    ]
+  },
+  ecosistemas: {
+    tema: 'Ecosistemas', ico: '🌳',
+    items: [
+      { q: '¿Qué animal vive en el desierto?', a:'Camello', w:['Pingüino','Foca','Oso polar'], ico:'🐪' },
+      { q: '¿Dónde vive el oso polar?', a:'Ártico', w:['Selva','Desierto','Playa'], ico:'🐻‍❄️' },
+      { q: '¿Qué animal vive bajo el agua?', a:'Pez', w:['Águila','Tigre','Perro'], ico:'🐟' },
+      { q: 'Los árboles producen:', a:'Oxígeno', w:['Dióxido','Plástico','Plomo'], ico:'🌳' },
+      { q: '¿Qué animal hiberna en invierno?', a:'Oso', w:['Pez','Pájaro','Hormiga'], ico:'🐻' },
+      { q: '¿Cuál es un ecosistema acuático?', a:'Océano', w:['Desierto','Selva','Montaña'], ico:'🌊' },
+      { q: '¿Quién es el rey de la selva?', a:'León', w:['Tigre','Elefante','Lobo'], ico:'🦁' },
+      { q: 'Las plantas necesitan ___ para crecer:', a:'Sol y agua', w:['Solo aire','Solo tierra','Nada'], ico:'🌱' },
+    ]
+  },
+  memorama_animales: {
+    tema: 'Animales', ico: '🐾',
+    items: [
+      { q: '¿Cuántas patas tiene un perro?', a:'4', w:['2','6','8'], ico:'🐶' },
+      { q: '¿Qué animal pone huevos y vuela?', a:'Pájaro', w:['Pez','Perro','Gato'], ico:'🐦' },
+      { q: '¿Qué animal dice "muu"?', a:'Vaca', w:['Cerdo','Pato','Gallina'], ico:'🐄' },
+      { q: '¿Qué animal vive en el agua y tiene aletas?', a:'Pez', w:['Pájaro','Conejo','Caballo'], ico:'🐠' },
+      { q: '¿Qué animal tiene una larga trompa?', a:'Elefante', w:['Tigre','Cebra','Jirafa'], ico:'🐘' },
+      { q: '¿Cuál es el animal más rápido del mundo?', a:'Guepardo', w:['Tigre','Caballo','Águila'], ico:'🐆' },
+      { q: '¿Qué animal hace miel?', a:'Abeja', w:['Hormiga','Mosca','Araña'], ico:'🐝' },
+      { q: '¿Qué animal tiene caparazón?', a:'Tortuga', w:['Conejo','Rana','Pájaro'], ico:'🐢' },
+    ]
+  },
+  tierra: {
+    tema: 'Planeta Tierra', ico: '🌍',
+    items: [
+      { q: '¿Qué cubre la mayor parte de la Tierra?', a:'Agua', w:['Tierra','Hielo','Aire'], ico:'🌊' },
+      { q: '¿Cuántos continentes hay?', a:'7', w:['5','6','8'], ico:'🌎' },
+      { q: '¿Qué nos da luz y calor?', a:'El Sol', w:['La Luna','Las estrellas','Las nubes'], ico:'☀️' },
+      { q: 'La capa que rodea la Tierra y respiramos se llama:', a:'Atmósfera', w:['Estratósfera','Galaxia','Núcleo'], ico:'🌐' },
+      { q: 'Las montañas más altas son la:', a:'Cordillera', w:['Llanura','Playa','Selva'], ico:'⛰️' },
+      { q: '¿Qué hace girar a la Tierra?', a:'Su rotación', w:['El Sol','La Luna','El viento'], ico:'🔄' },
+      { q: 'El movimiento de la Tierra alrededor del Sol dura:', a:'1 año', w:['1 día','1 semana','1 mes'], ico:'📅' },
+    ]
+  },
+};
+
+function escogerBanco() {
+  if (MODO.includes('sistema solar') || MODO.includes('solar')) return BANCOS.sistemaSolar;
+  if (MODO.includes('agua') || MODO.includes('estados')) return BANCOS.estados_agua;
+  if (MODO.includes('ecosistema')) return BANCOS.ecosistemas;
+  if (MODO.includes('tierra') || MODO.includes('planeta') || MODO.includes('naturaleza')) return BANCOS.tierra;
+  if (MODO.includes('memorama') || MODO.includes('animal')) return BANCOS.memorama_animales;
+  if (MODO.includes('organo') || MODO.includes('cuerpo')) return BANCOS.cuerpo;
+  return BANCOS.cuerpo;
+}
+
+const banco = escogerBanco();
+document.getElementById('tema').textContent = banco.tema;
+document.getElementById('ico').textContent = banco.ico;
+
+function siguiente() {
+  if (idx >= TOTAL) return endGame();
+  let intentos = 0;
+  let p;
+  do {
+    p = pick(banco.items);
+    intentos++;
+  } while (vistas.has(p.q) && intentos < 30);
+  vistas.add(p.q);
+
+  document.getElementById('q').textContent = p.q;
+  if (p.ico) document.getElementById('ico').textContent = p.ico;
+
+  const fb = document.getElementById('fb');
+  fb.textContent = ''; fb.className = '';
+  document.getElementById('lab').classList.remove('flash-correct','flash-wrong');
+
+  const optsEl = document.getElementById('opts');
+  optsEl.innerHTML = '';
+  shuf([p.a, ...p.w]).forEach(o => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.textContent = o;
+    btn.onclick = () => onPick(btn, o, p);
+    optsEl.appendChild(btn);
+  });
+
+  document.getElementById('hud-fill').style.width = (idx / TOTAL * 100) + '%';
+}
+
+function onPick(btn, opt, p) {
+  document.querySelectorAll('.opt').forEach(b => b.classList.add('disabled'));
+  if (opt === p.a) {
+    btn.classList.add('correct');
+    aciertos++; streak++; best = Math.max(best, streak);
+    const ganados = 10 + Math.min(streak, 5) * 2;
+    scoreUI += ganados;
+    document.getElementById('score').textContent = scoreUI;
+    document.getElementById('streak').textContent = streak;
+    document.getElementById('lab').classList.add('flash-correct');
+    flyReward(btn, `+${ganados}`);
+    const fb = document.getElementById('fb');
+    fb.textContent = streak >= 3 ? `¡${streak} seguidas! 🔥` : '¡Correcto! 🔬';
+    fb.className = 'ok';
+  } else {
+    btn.classList.add('wrong');
+    streak = 0;
+    document.getElementById('streak').textContent = 0;
+    document.getElementById('lab').classList.add('flash-wrong');
+    document.querySelectorAll('.opt').forEach(b => {
+      if (b.textContent === p.a) b.classList.add('correct');
+    });
+    const fb = document.getElementById('fb');
+    fb.textContent = `Era: ${p.a}`;
+    fb.className = 'err';
+  }
+  // Reportar respuesta en tiempo real al host C#
+  if (window.chrome && window.chrome.webview) {
+    window.chrome.webview.postMessage(JSON.stringify({
+      tipo: 'respuesta',
+      correcto: opt === p.a,
+      pregunta: p.q || '',
+      preguntaIdx: idx
+    }));
+  }
+
+  idx++;
+  setTimeout(siguiente, opt === p.a ? 900 : 1500);
+}
+
+function flyReward(fromEl, text) {
+  const rect = fromEl.getBoundingClientRect();
+  const el = document.createElement('div');
+  el.className = 'reward';
+  el.textContent = text;
+  el.style.left = (rect.left + rect.width/2 - 20) + 'px';
+  el.style.top = rect.top + 'px';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1000);
+}
+
+function endGame() {
+  const pct = Math.round((aciertos / TOTAL) * 100);
+  const medal = pct >= 90 ? '🏆' : pct >= 70 ? '🥇' : pct >= 50 ? '🥈' : pct >= 30 ? '🥉' : '🔬';
+  const title = pct >= 90 ? '¡Eres un científico!' : pct >= 70 ? '¡Gran descubrimiento!' : pct >= 50 ? '¡Buen experimento!' : '¡Sigue investigando!';
+  document.getElementById('medal').textContent = medal;
+  document.getElementById('title').textContent = title;
+  document.getElementById('finalPct').textContent = pct + '%';
+  document.getElementById('summary').innerHTML =
+    `${aciertos} de ${TOTAL} correctas<br>Mejor racha: <b style="color:var(--celeste)">${best}</b>`;
+  document.getElementById('overlay').classList.add('show');
+  document.getElementById('hud-fill').style.width = '100%';
+  window._finalScore = pct;
+}
+
+function finish() {
+  if (window.chrome && window.chrome.webview)
+    window.chrome.webview.postMessage(JSON.stringify({ score: window._finalScore || 0 }));
+}
+
+siguiente();
+</script>
+</body>
+</html>

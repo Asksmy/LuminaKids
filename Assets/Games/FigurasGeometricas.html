@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Constructor de Figuras</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; font-family: 'Segoe UI', sans-serif; }
+  body {
+    background: linear-gradient(135deg, #FFF8E7 0%, #FFE5B4 100%);
+    color: #2C3E50;
+    display: flex; flex-direction: column;
+  }
+  #hud {
+    padding: 18px 30px;
+    display: flex; justify-content: space-between; align-items: center;
+    background: rgba(255,255,255,0.6); backdrop-filter: blur(10px);
+    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+  }
+  .chip {
+    background: white; padding: 10px 20px; border-radius: 30px;
+    font-weight: 800; font-size: 16px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+  }
+  #titulo { font-size: 22px; font-weight: 800; color: #FF9F7A; }
+  #zona {
+    flex: 1;
+    display: flex; align-items: center; justify-content: center;
+    gap: 30px; padding: 20px;
+  }
+  #target-area {
+    width: 380px; height: 380px;
+    background: white; border-radius: 25px;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.1);
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+  }
+  #target-area h3 { position: absolute; top: 15px; font-size: 14px; color: #999; font-weight: 800; letter-spacing: 1px; }
+  #target-canvas {
+    width: 320px; height: 320px;
+    position: relative;
+  }
+  .slot {
+    position: absolute;
+    border: 3px dashed rgba(248, 183, 57, 0.5);
+    border-radius: 8px;
+    transition: all 0.2s;
+  }
+  .slot.over { border-color: #27AE60; background: rgba(39, 174, 96, 0.1); transform: scale(1.05); }
+  .slot.filled { border-style: solid; border-color: #27AE60; background: rgba(39, 174, 96, 0.15); }
+  .piece {
+    width: 60px; height: 60px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: grab; transition: transform 0.15s;
+    position: relative;
+  }
+  .piece:active { cursor: grabbing; }
+  .piece:hover { transform: scale(1.1); }
+  .piece.placed { cursor: default; opacity: 1; }
+  .piece.placed:hover { transform: none; }
+  .piece svg { width: 100%; height: 100%; }
+
+  #palette {
+    width: 200px;
+    background: white; border-radius: 25px; padding: 20px;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.1);
+    display: flex; flex-direction: column; gap: 15px; align-items: center;
+  }
+  #palette h3 { font-size: 14px; color: #999; font-weight: 800; letter-spacing: 1px; margin-bottom: 5px; }
+  .palette-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    width: 100%;
+  }
+  .palette-item {
+    aspect-ratio: 1;
+    background: #F8F9FA; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: grab; transition: all 0.15s;
+    border: 2px solid transparent;
+  }
+  .palette-item:hover { border-color: #F4D03F; transform: translateY(-3px); }
+  .palette-item.used { opacity: 0.3; pointer-events: none; }
+  .palette-item svg { width: 70%; height: 70%; }
+
+  #overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,0,0,0.85); backdrop-filter: blur(20px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 50; text-align: center; padding: 20px; color: white;
+  }
+  #overlay h1 { font-size: 50px; background: linear-gradient(135deg, #F4D03F, #FF9F7A); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 18px; }
+  #overlay p { font-size: 19px; opacity: 0.85; max-width: 520px; margin-bottom: 25px; line-height: 1.5; }
+  #overlay button {
+    padding: 18px 50px; font-size: 22px; font-weight: 800;
+    background: linear-gradient(135deg, #F4D03F, #F8B739);
+    color: #2C3E50; border: none; border-radius: 50px; cursor: pointer;
+    box-shadow: 0 10px 30px rgba(244,208,63,0.4);
+  }
+
+  .victory-burst {
+    position: absolute; pointer-events: none; z-index: 40;
+    font-size: 40px; animation: burst 1.5s ease-out forwards;
+  }
+  @keyframes burst {
+    0% { transform: translate(-50%,-50%) scale(0); opacity: 0; }
+    20% { transform: translate(-50%,-50%) scale(1.4); opacity: 1; }
+    100% { transform: translate(-50%,-300%) scale(0.7); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+<div id="hud">
+  <div id="titulo">Construye: <span id="figura-nombre">Casa</span></div>
+  <div class="chip">📐 Nivel <span id="nivel">1</span>/4</div>
+  <div class="chip">⭐ <span id="puntos">0</span> pts</div>
+</div>
+<div id="zona">
+  <div id="target-area">
+    <h3>ZONA DE CONSTRUCCIÓN</h3>
+    <div id="target-canvas"></div>
+  </div>
+  <div id="palette">
+    <h3>PIEZAS</h3>
+    <div class="palette-grid" id="palette-grid"></div>
+  </div>
+</div>
+<div id="overlay">
+  <h1>📐 Constructor de Figuras</h1>
+  <p>Arrastra las <b>piezas geométricas</b> a sus zonas marcadas para construir cada figura. Aprende cuadrados, triángulos, círculos y rectángulos creando casas, autos, árboles y más.</p>
+  <button onclick="iniciar()">¡Construir!</button>
+</div>
+
+<script>
+const SHAPES = {
+  cuadrado: { color: '#FF9F7A', svg: '<rect x="5" y="5" width="50" height="50" rx="4"/>' },
+  triangulo: { color: '#85C1E9', svg: '<polygon points="30,5 55,55 5,55"/>' },
+  rectVertical: { color: '#27AE60', svg: '<rect x="20" y="5" width="20" height="50" rx="3"/>' },
+  rectHorizontal: { color: '#8e44ad', svg: '<rect x="5" y="20" width="50" height="20" rx="3"/>' },
+  circulo: { color: '#F4D03F', svg: '<circle cx="30" cy="30" r="25"/>' },
+  semicirculo: { color: '#E74C3C', svg: '<path d="M 5 35 A 25 25 0 0 1 55 35 L 55 50 L 5 50 Z"/>' },
+};
+
+// Cada nivel: nombre + piezas requeridas con posiciones en canvas 320x320
+const NIVELES = [
+  {
+    nombre: 'Casa', 
+    piezas: [
+      { tipo: 'cuadrado', x: 130, y: 160, w: 60, h: 60 },
+      { tipo: 'triangulo', x: 130, y: 100, w: 60, h: 60 },
+      { tipo: 'rectVertical', x: 145, y: 175, w: 30, h: 45 },
+    ]
+  },
+  {
+    nombre: 'Auto',
+    piezas: [
+      { tipo: 'rectHorizontal', x: 80, y: 150, w: 160, h: 50 },
+      { tipo: 'rectHorizontal', x: 110, y: 110, w: 100, h: 50 },
+      { tipo: 'circulo', x: 95, y: 195, w: 40, h: 40 },
+      { tipo: 'circulo', x: 185, y: 195, w: 40, h: 40 },
+    ]
+  },
+  {
+    nombre: 'Árbol',
+    piezas: [
+      { tipo: 'circulo', x: 130, y: 60, w: 60, h: 60 },
+      { tipo: 'circulo', x: 90, y: 110, w: 60, h: 60 },
+      { tipo: 'circulo', x: 170, y: 110, w: 60, h: 60 },
+      { tipo: 'rectVertical', x: 145, y: 170, w: 30, h: 80 },
+    ]
+  },
+  {
+    nombre: 'Cohete',
+    piezas: [
+      { tipo: 'triangulo', x: 130, y: 50, w: 60, h: 60 },
+      { tipo: 'rectVertical', x: 130, y: 110, w: 60, h: 100 },
+      { tipo: 'triangulo', x: 80, y: 180, w: 50, h: 50 },
+      { tipo: 'triangulo', x: 190, y: 180, w: 50, h: 50 },
+      { tipo: 'semicirculo', x: 130, y: 210, w: 60, h: 40 },
+    ]
+  }
+];
+
+let nivel = 0;
+let puntos = 0;
+let piezasColocadas = 0;
+let piezasTotales = 0;
+
+function svgPiece(tipo, w = 60, h = 60) {
+  const s = SHAPES[tipo];
+  return `<svg viewBox="0 0 60 60" preserveAspectRatio="none" style="width:${w}px;height:${h}px;"><g fill="${s.color}" stroke="rgba(0,0,0,0.15)" stroke-width="1">${s.svg}</g></svg>`;
+}
+
+function cargarNivel() {
+  if (nivel >= NIVELES.length) { finalizar(); return; }
+  const N = NIVELES[nivel];
+  document.getElementById('figura-nombre').textContent = N.nombre;
+  document.getElementById('nivel').textContent = nivel + 1;
+  const canvas = document.getElementById('target-canvas');
+  canvas.innerHTML = '';
+  piezasColocadas = 0;
+  piezasTotales = N.piezas.length;
+
+  // Crear slots
+  N.piezas.forEach((p, i) => {
+    const slot = document.createElement('div');
+    slot.className = 'slot';
+    slot.dataset.idx = i;
+    slot.dataset.tipo = p.tipo;
+    slot.style.left = p.x + 'px';
+    slot.style.top = p.y + 'px';
+    slot.style.width = p.w + 'px';
+    slot.style.height = p.h + 'px';
+    canvas.appendChild(slot);
+  });
+
+  // Construir paleta: contar piezas por tipo
+  const tipos = {};
+  N.piezas.forEach(p => { tipos[p.tipo] = (tipos[p.tipo] || 0) + 1; });
+  const palette = document.getElementById('palette-grid');
+  palette.innerHTML = '';
+  Object.entries(tipos).forEach(([tipo, count]) => {
+    for (let k = 0; k < count; k++) {
+      const item = document.createElement('div');
+      item.className = 'palette-item';
+      item.dataset.tipo = tipo;
+      item.innerHTML = svgPiece(tipo, 40, 40);
+      item.draggable = true;
+      item.addEventListener('dragstart', e => {
+        e.dataTransfer.setData('tipo', tipo);
+        e.dataTransfer.setData('id', Math.random());
+        window._dragItem = item;
+      });
+      palette.appendChild(item);
+    }
+  });
+
+  // Slots aceptan drop
+  canvas.querySelectorAll('.slot').forEach(slot => {
+    slot.addEventListener('dragover', e => {
+      e.preventDefault();
+      if (slot.classList.contains('filled')) return;
+      slot.classList.add('over');
+    });
+    slot.addEventListener('dragleave', () => slot.classList.remove('over'));
+    slot.addEventListener('drop', e => {
+      e.preventDefault();
+      slot.classList.remove('over');
+      if (slot.classList.contains('filled')) return;
+      const tipo = e.dataTransfer.getData('tipo');
+      if (slot.dataset.tipo === tipo) {
+        // ¡Correcto!
+        slot.classList.add('filled');
+        const p = NIVELES[nivel].piezas[parseInt(slot.dataset.idx)];
+        slot.innerHTML = `<div style="width:100%;height:100%;">${svgPiece(tipo, p.w, p.h)}</div>`;
+        slot.querySelector('svg').style.width = '100%';
+        slot.querySelector('svg').style.height = '100%';
+        if (window._dragItem) window._dragItem.classList.add('used');
+        piezasColocadas++;
+        puntos += 10;
+        document.getElementById('puntos').textContent = puntos;
+        mostrarBurst(slot);
+        if (piezasColocadas === piezasTotales) {
+          setTimeout(() => { nivel++; cargarNivel(); }, 1200);
+        }
+      } else {
+        // Sacudida
+        slot.animate([
+          { transform: 'translateX(0)' },
+          { transform: 'translateX(-10px)' },
+          { transform: 'translateX(10px)' },
+          { transform: 'translateX(0)' }
+        ], { duration: 300 });
+        puntos = Math.max(0, puntos - 2);
+        document.getElementById('puntos').textContent = puntos;
+      }
+    });
+  });
+}
+
+function mostrarBurst(slot) {
+  const r = slot.getBoundingClientRect();
+  const b = document.createElement('div');
+  b.className = 'victory-burst';
+  b.textContent = ['✨','⭐','🎉','💫'][Math.floor(Math.random()*4)];
+  b.style.left = (r.left + r.width/2) + 'px';
+  b.style.top = (r.top + r.height/2) + 'px';
+  document.body.appendChild(b);
+  setTimeout(() => b.remove(), 1500);
+}
+
+function iniciar() {
+  document.getElementById('overlay').style.display = 'none';
+  nivel = 0; puntos = 0;
+  cargarNivel();
+}
+
+function finalizar() {
+  // máximo = sum de piezas * 10. simplificado: 100
+  const maxPosible = NIVELES.reduce((a,n) => a + n.piezas.length * 10, 0);
+  const score = Math.min(100, Math.round((puntos / maxPosible) * 100));
+  const overlay = document.getElementById('overlay');
+  overlay.innerHTML = `
+    <h1>📐 ¡Todo construido!</h1>
+    <p>Has armado <b>${NIVELES.length} figuras</b> usando piezas geométricas.</p>
+    <p style="font-size:28px;color:#F4D03F;">Puntaje: <b>${score}</b>/100</p>
+  `;
+  overlay.style.display = 'flex';
+  setTimeout(() => {
+    if (window.chrome && window.chrome.webview) {
+      window.chrome.webview.postMessage(JSON.stringify({ score }));
+    }
+  }, 2500);
+}
+</script>
+</body>
+</html>

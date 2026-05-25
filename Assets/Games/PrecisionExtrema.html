@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Precisión Extrema</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; font-family: 'Segoe UI', sans-serif; }
+  body {
+    background: linear-gradient(135deg, #1a252f 0%, #2C3E50 100%);
+    color: white;
+    position: relative;
+  }
+  #hud {
+    position: absolute; top: 20px; left: 0; right: 0;
+    display: flex; justify-content: space-around; align-items: center;
+    z-index: 5; pointer-events: none;
+  }
+  .chip {
+    background: rgba(255,255,255,0.08);
+    padding: 10px 20px; border-radius: 30px;
+    backdrop-filter: blur(10px);
+    border: 2px solid rgba(244, 208, 63, 0.25);
+    font-weight: 700; font-size: 16px;
+  }
+  #arena { width: 100%; height: 100%; cursor: crosshair; position: relative; }
+  .target {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    pointer-events: auto;
+    cursor: pointer;
+  }
+  .ring {
+    position: absolute; inset: 0;
+    border-radius: 50%;
+    border: 3px solid rgba(255,255,255,0.4);
+    animation: contract var(--life, 2.5s) linear forwards;
+  }
+  .ring.center {
+    border: none;
+    background: radial-gradient(circle, #E74C3C 0%, #c0392b 60%, transparent 100%);
+    animation: contract var(--life, 2.5s) linear forwards;
+  }
+  @keyframes contract {
+    0% { transform: scale(1.8); opacity: 0; }
+    20% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(0.15); opacity: 0.7; }
+  }
+  .hit-feedback {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    font-size: 28px; font-weight: 800;
+    pointer-events: none;
+    animation: floatUp 1s ease-out forwards;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.6);
+  }
+  @keyframes floatUp {
+    0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+    20% { transform: translate(-50%, -100%) scale(1.2); opacity: 1; }
+    100% { transform: translate(-50%, -200%) scale(1); opacity: 0; }
+  }
+  #overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,0,0,0.85); backdrop-filter: blur(20px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 10; text-align: center; padding: 20px;
+  }
+  #overlay h1 { font-size: 56px; background: linear-gradient(135deg, #F4D03F, #FF9F7A); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 20px; }
+  #overlay p { font-size: 19px; opacity: 0.85; max-width: 520px; margin-bottom: 25px; line-height: 1.5; }
+  #overlay button {
+    padding: 18px 50px; font-size: 22px; font-weight: 800;
+    background: linear-gradient(135deg, #F4D03F, #F8B739);
+    color: #2C3E50; border: none; border-radius: 50px; cursor: pointer;
+    box-shadow: 0 10px 30px rgba(244,208,63,0.4);
+  }
+  #overlay button:hover { transform: translateY(-3px) scale(1.03); }
+  .crosshair {
+    position: fixed; pointer-events: none; z-index: 6;
+    width: 30px; height: 30px;
+    border: 2px solid rgba(244,208,63,0.6);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    transition: transform 0.05s;
+  }
+  .crosshair::before, .crosshair::after {
+    content: ''; position: absolute; background: rgba(244,208,63,0.6);
+  }
+  .crosshair::before { width: 2px; height: 14px; left: 50%; top: -7px; margin-left: -1px; }
+  .crosshair::after { width: 14px; height: 2px; top: 50%; left: -7px; margin-top: -1px; }
+</style>
+</head>
+<body>
+<div id="hud">
+  <div class="chip">🎯 Aciertos: <span id="hits">0</span>/<span id="total">10</span></div>
+  <div class="chip">⏱ <span id="time">30</span>s</div>
+  <div class="chip">⭐ Precisión: <span id="precision">0</span>%</div>
+</div>
+<div id="arena"></div>
+<div class="crosshair" id="cross"></div>
+<div id="overlay">
+  <h1>🎯 Precisión Extrema</h1>
+  <p>Aparecerán <b>círculos que se contraen</b>. Haz click <b>justo cuando estén en el centro</b> (más pequeños = más puntos). El timing importa más que la velocidad.</p>
+  <button onclick="iniciar()">¡Apuntar!</button>
+</div>
+
+<script>
+let activo = false;
+let aciertos = 0;
+let intentos = 0;
+const TOTAL = 10;
+let tiempoRestante = 30;
+let timerInterval, spawnTimeout;
+let puntos = 0;
+const arena = document.getElementById('arena');
+const cross = document.getElementById('cross');
+
+document.addEventListener('mousemove', e => {
+  cross.style.left = e.clientX + 'px';
+  cross.style.top = e.clientY + 'px';
+});
+
+function spawnTarget() {
+  if (!activo || intentos >= TOTAL) return;
+  const t = document.createElement('div');
+  t.className = 'target';
+  const size = 120;
+  const margin = 100;
+  const x = margin + Math.random() * (window.innerWidth - margin * 2);
+  const y = margin + Math.random() * (window.innerHeight - margin * 2);
+  t.style.left = x + 'px';
+  t.style.top = y + 'px';
+  t.style.width = size + 'px';
+  t.style.height = size + 'px';
+
+  const life = 2200;
+  t.style.setProperty('--life', life + 'ms');
+
+  const r1 = document.createElement('div'); r1.className = 'ring';
+  const r2 = document.createElement('div'); r2.className = 'ring center';
+  t.appendChild(r1); t.appendChild(r2);
+  arena.appendChild(t);
+
+  const spawnTime = performance.now();
+  let hit = false;
+  t.addEventListener('click', e => {
+    e.stopPropagation();
+    if (hit) return; hit = true;
+    const elapsed = performance.now() - spawnTime;
+    intentos++;
+    // Ideal hit ~1500ms (cuando está mediano-pequeño)
+    let gano = elapsed > 600 && elapsed < life;
+    let pts = 0;
+    let texto = '';
+    if (!gano) { texto = '✗'; }
+    else {
+      // calidad según proximidad al centro de la vida
+      const dist = Math.abs(elapsed - 1500);
+      if (dist < 200) { pts = 15; texto = '¡PERFECTO! +15'; }
+      else if (dist < 500) { pts = 10; texto = 'Bien +10'; }
+      else { pts = 5; texto = 'OK +5'; }
+      aciertos++;
+      puntos += pts;
+    }
+    mostrarFeedback(x, y, texto, gano);
+    t.remove();
+    actualizarHUD();
+  });
+
+  setTimeout(() => {
+    if (!hit && activo) {
+      intentos++;
+      mostrarFeedback(x, y, 'Tarde', false);
+      t.remove();
+      actualizarHUD();
+    }
+  }, life);
+
+  const nextDelay = 700 + Math.random() * 600;
+  spawnTimeout = setTimeout(spawnTarget, nextDelay);
+}
+
+function mostrarFeedback(x, y, texto, ok) {
+  const f = document.createElement('div');
+  f.className = 'hit-feedback';
+  f.style.left = x + 'px';
+  f.style.top = y + 'px';
+  f.style.color = ok ? '#2ECC71' : '#E74C3C';
+  f.textContent = texto;
+  arena.appendChild(f);
+  setTimeout(() => f.remove(), 1000);
+}
+
+function actualizarHUD() {
+  document.getElementById('hits').textContent = aciertos;
+  document.getElementById('precision').textContent = intentos ? Math.round((aciertos/intentos)*100) : 0;
+  if (intentos >= TOTAL) finalizar();
+}
+
+function iniciar() {
+  document.getElementById('overlay').style.display = 'none';
+  activo = true;
+  aciertos = 0; intentos = 0; puntos = 0;
+  tiempoRestante = 30;
+  document.getElementById('total').textContent = TOTAL;
+  spawnTarget();
+  timerInterval = setInterval(() => {
+    tiempoRestante--;
+    document.getElementById('time').textContent = tiempoRestante;
+    if (tiempoRestante <= 0) finalizar();
+  }, 1000);
+}
+
+function finalizar() {
+  if (!activo) return;
+  activo = false;
+  clearInterval(timerInterval);
+  clearTimeout(spawnTimeout);
+  // máximo posible = TOTAL * 15 = 150. Normalizamos a 100
+  const score = Math.min(100, Math.round((puntos / (TOTAL * 12)) * 100));
+  const overlay = document.getElementById('overlay');
+  overlay.innerHTML = `
+    <h1>🎯 ¡Listo!</h1>
+    <p>Aciertos: <b>${aciertos}/${TOTAL}</b><br>Precisión: <b>${intentos ? Math.round((aciertos/intentos)*100) : 0}%</b><br>Puntos brutos: <b>${puntos}</b></p>
+    <p style="font-size:28px;color:#F4D03F;">Puntaje: <b>${score}</b>/100</p>
+  `;
+  overlay.style.display = 'flex';
+  setTimeout(() => {
+    if (window.chrome && window.chrome.webview) {
+      window.chrome.webview.postMessage(JSON.stringify({ score }));
+    }
+  }, 2000);
+}
+</script>
+</body>
+</html>
